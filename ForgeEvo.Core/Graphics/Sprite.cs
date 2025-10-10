@@ -49,16 +49,16 @@ public class Sprite : IDisposable
             throw new FileNotFoundException("Sprite file not found.", sourcePath);
 
         ImageResult result = ImageResult.FromStream(File.OpenRead(sourcePath), ColorComponents.RedGreenBlueAlpha);
-        Size = new((uint)result.Width, (uint)result.Height);
+        Size = new(result.Width, result.Height);
 
         GraphicsDevice device = Display.Instance.Device;
         _texture = device.ResourceFactory.CreateTexture(TextureDescription.Texture2D(
-            Size.Width, Size.Height, 1, 1, PixelFormat.R8_G8_B8_A8_UNorm, TextureUsage.Sampled
+            (uint)Size.Width, (uint)Size.Height, 1, 1, PixelFormat.R8_G8_B8_A8_UNorm, TextureUsage.Sampled
         ));
 
         TextureView = device.ResourceFactory.CreateTextureView(_texture);
 
-        device.UpdateTexture(_texture, result.Data, 0, 0, 0, Size.Width, Size.Height, 1, 0, 0);
+        device.UpdateTexture(_texture, result.Data, 0, 0, 0, (uint)Size.Width, (uint)Size.Height, 1, 0, 0);
 
         Id = SpriteRegistry.NextId();
         SpriteRegistry.Register(this);

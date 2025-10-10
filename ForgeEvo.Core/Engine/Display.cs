@@ -76,7 +76,7 @@ public class Display : IDisposable
     /// <summary>
     ///     Size of the internal game display in pixels.
     /// </summary>
-    public Size2D Size => new((uint)Window.Width, (uint)Window.Height);
+    public Size2D Size => new(Window.Width, Window.Height);
 
     #region IDisposable Members
 

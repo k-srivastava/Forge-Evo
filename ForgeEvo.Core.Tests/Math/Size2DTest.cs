@@ -22,9 +22,9 @@ public class Size2DTest
     [Fact]
     public void Equality_Works()
     {
-        Size2D a = new(1, 2);
-        Size2D b = new(1, 2);
-        Size2D c = new(2, 3);
+        Size2D a = new(1F, 2F);
+        Size2D b = new(1F, 2F);
+        Size2D c = new(2F, 3F);
 
         Assert.True(a == b);
         Assert.True(a != c);

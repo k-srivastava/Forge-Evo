@@ -8,17 +8,17 @@ namespace ForgeEvo.Core.Math;
 /// <param name="width">Width of the size.</param>
 /// <param name="height">Height of the size.</param>
 [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-public readonly struct Size2D(uint width, uint height) : IEquatable<Size2D>
+public readonly struct Size2D(float width, float height) : IEquatable<Size2D>
 {
     /// <summary>
     ///     Width component of the 2D size in pixels.
     /// </summary>
-    public readonly uint Width = width;
+    public readonly float Width = width;
 
     /// <summary>
     ///     Height component of the 2D size in pixels.
     /// </summary>
-    public readonly uint Height = height;
+    public readonly float Height = height;
 
     #region Constants
 
@@ -50,7 +50,7 @@ public readonly struct Size2D(uint width, uint height) : IEquatable<Size2D>
     ///     Convert a Forge <c>Size2D</c> into a standard <see cref="Vector2D" />.
     /// </summary>
     /// <param name="size">Size to convert.</param>
-    /// <returns>Standard <see cref="Vector2D" /> with the same components as floats.</returns>
+    /// <returns>Standard <see cref="Vector2D" /> with the same components.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static explicit operator Vector2D(Size2D size) => new(size.Width, size.Height);
 
@@ -58,9 +58,9 @@ public readonly struct Size2D(uint width, uint height) : IEquatable<Size2D>
     ///     Convert a standard <see cref="Vector2D" /> into a Forge <c>Size2D</c>.
     /// </summary>
     /// <param name="vector">Standard vector to convert.</param>
-    /// <returns>Forge <c>Size2D</c> with the same components as uints.</returns>
+    /// <returns>Forge <c>Size2D</c> with the same components.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static explicit operator Size2D(Vector2D vector) => new((uint)vector.X, (uint)vector.Y);
+    public static explicit operator Size2D(Vector2D vector) => new(vector.X, vector.Y);
 
     #endregion
 
@@ -91,16 +91,16 @@ public readonly struct Size2D(uint width, uint height) : IEquatable<Size2D>
     /// <param name="scale">Scalar to multiply the size by.</param>
     /// <returns>Size multiplied by the scalar.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Size2D operator *(Size2D size, uint scale) => new(size.Width * scale, size.Height * scale);
+    public static Size2D operator *(Size2D size, float scale) => new(size.Width * scale, size.Height * scale);
 
     /// <summary>
-    ///     Myltuply a size with a scalar.
+    ///     Multiply a size with a scalar.
     /// </summary>
     /// <param name="scale">Scalar to multiply the size by.</param>
     /// <param name="size">Size to multiply.</param>
     /// <returns>Size multiplied by the scalar.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Size2D operator *(uint scale, Size2D size) => new(scale * size.Width, scale * size.Height);
+    public static Size2D operator *(float scale, Size2D size) => new(scale * size.Width, scale * size.Height);
 
     /// <summary>
     ///     Divide a size by a scalar.
@@ -110,10 +110,11 @@ public readonly struct Size2D(uint width, uint height) : IEquatable<Size2D>
     /// <returns>Size divided by the scalar.</returns>
     /// <exception cref="DivideByZeroException">Sizes cannot be divided by a zero scalar.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Size2D operator /(Size2D size, uint scale) => scale == 0
+    public static Size2D operator /(Size2D size, float scale) => scale == 0
         ? throw new DivideByZeroException("Cannot divide a size by zero.")
         : new(size.Width / scale, size.Height / scale);
 
+    // ReSharper disable CompareOfFloatsByEqualityOperator
     /// <summary>
     ///     Check whether two sizes are equal. They are equal if they have equal width and height components.
     /// </summary>
@@ -122,9 +123,10 @@ public readonly struct Size2D(uint width, uint height) : IEquatable<Size2D>
     /// <returns>Whether the two sizes are equal.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(Size2D a, Size2D b) => a.Width == b.Width && a.Height == b.Height;
+    // ReSharper restore CompareOfFloatsByEqualityOperator
 
     /// <summary>
-    ///     Check whether the two sizes are not equal. They are not equal if they have dissimimilar width or height components.
+    ///     Check whether the two sizes are not equal. They are not equal if they have dissimilar width or height components.
     /// </summary>
     /// <param name="a">First size.</param>
     /// <param name="b">Second size.</param>

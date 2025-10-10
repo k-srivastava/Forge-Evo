@@ -64,7 +64,7 @@ public struct Image : IRenderable, IDisposable
     ///     Size of the image taking into account the sprite size and image scaling.
     /// </summary>
     public Size2D Size => new(
-        (uint)System.Math.Abs(Sprite.Size.Width * Scale.X), (uint)System.Math.Abs(Sprite.Size.Height * Scale.Y)
+        System.Math.Abs(Sprite.Size.Width * Scale.X), System.Math.Abs(Sprite.Size.Height * Scale.Y)
     );
 
     #region IDisposable Members
