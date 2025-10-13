@@ -8,7 +8,7 @@ namespace ForgeEvo.Core.Math;
 /// <param name="width">Width of the size.</param>
 /// <param name="height">Height of the size.</param>
 [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-public readonly struct Size2D(float width, float height) : IEquatable<Size2D>
+public readonly struct Size2D(in float width, in float height) : IEquatable<Size2D>
 {
     /// <summary>
     ///     Width component of the 2D size in pixels.

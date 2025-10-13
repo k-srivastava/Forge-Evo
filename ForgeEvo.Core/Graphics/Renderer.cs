@@ -176,7 +176,7 @@ public sealed class MasterRenderer : IRenderer
 /// <param name="indexBuffer">Index object buffer to hold vertex order.</param>
 /// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
 public sealed class ImageRenderer(
-    GraphicsDevice device,
+    in GraphicsDevice device,
     Pipeline pipeline,
     ResourceLayout resourceLayout,
     Sampler sampler,

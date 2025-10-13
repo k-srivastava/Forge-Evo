@@ -121,7 +121,7 @@ public struct Circle : IShape
 /// <param name="size">Size of the rectangle.</param>
 /// <param name="color">Color of the rectangle.</param>
 /// <param name="rotation">Rotation of the rectangle.</param>
-public struct Rectangle(Vector2D topLeft, Size2D size, Color color, float rotation = 0F) : IShape
+public struct Rectangle(in Vector2D topLeft, in Size2D size, in Color color, in float rotation = 0F) : IShape
 {
     /// <summary>
     ///     Top-left of the rectangle.
