@@ -77,7 +77,7 @@ public class Vector2DTest
     public void Angle_BetweenSameVector_IsZero()
     {
         Vector2D vector = Vector2D.One;
-        Assert.Equal(0f, vector.Angle(vector), 5);
+        Assert.Equal(0F, vector.Angle(vector), 5);
     }
 
     [Fact]
@@ -86,8 +86,8 @@ public class Vector2DTest
         Vector2D a = new(1F, 2F);
         Vector2D b = new(4F, 6F);
 
-        Assert.Equal(5f, Vector2D.Distance(a, b), 5);
-        Assert.Equal(7f, Vector2D.Distance(a, b, Distance.Manhattan), 5);
+        Assert.Equal(5F, Vector2D.Distance(a, b), 5);
+        Assert.Equal(7F, Vector2D.Distance(a, b, Distance.Manhattan), 5);
     }
 
     [Fact]
