@@ -32,7 +32,8 @@ public class Display : IDisposable
     /// <param name="width">Width of the display in pixels.</param>
     /// <param name="height">Height of the display in pixels.</param>
     /// <param name="title">Title of the display.</param>
-    internal Display(uint width = 800, uint height = 600, string title = "Forge Evo")
+    /// <param name="resizable">Whether the display is resizable.</param>
+    internal Display(uint width = 800, uint height = 600, string title = "Forge Evo", bool resizable = true)
     {
         if (Instance != null)
             throw new InvalidOperationException("Cannot create multiple displays. One display already exists.");
@@ -51,6 +52,8 @@ public class Display : IDisposable
 
         Renderer = MasterRenderer.CreateDefault(device);
 
+        Window.Resizable = resizable;
+        
         Window.Resized += () =>
         {
             if (

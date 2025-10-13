@@ -46,7 +46,8 @@ public abstract class Game
     /// <param name="width">Width of the game display in pixels.</param>
     /// <param name="height">Height of the game display pixels.</param>
     /// <param name="title">Title of the game display.</param>
-    protected Game(uint width = 800, uint height = 600, string title = "Forge Evo")
+    /// <param name="resizable">Whether the game display is resizable.</param>
+    protected Game(uint width = 800, uint height = 600, string title = "Forge Evo", bool resizable = true)
     {
         EventBus.RegisterInternalEvents(
             InternalEvent.DisplayResized,
@@ -58,8 +59,8 @@ public abstract class Game
             InternalEvent.MousePressed,
             InternalEvent.MouseReleased
         );
-        
-        Display = new(width, height, title);
+
+        Display = new(width, height, title, resizable);
         Display.Window.Closed += () => _running = false;
 
         _stopwatch = Stopwatch.StartNew();
