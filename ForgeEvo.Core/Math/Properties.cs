@@ -8,3 +8,12 @@ public enum Distance
     Euclidean,
     Manhattan
 }
+
+/// <summary>
+///     Type of clamp be to applied to a vector.
+/// </summary>
+public enum ClampType
+{
+    ComponentWise,
+    LengthWise
+}

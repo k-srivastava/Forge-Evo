@@ -738,3 +738,77 @@ public struct MutableVector2D : IEquatable<MutableVector2D>
 
     #endregion
 }
+
+/// <summary>
+///     Provides static methods for common vector mathematical functions.
+/// </summary>
+public static class VectorMath
+{
+    /// <summary>
+    ///     Returns the smaller of two vectors component-wise.
+    /// </summary>
+    /// <param name="x">The first vector to compare.</param>
+    /// <param name="y">The second vector to compare.</param>
+    /// <returns>The smaller of <c>x</c> and <c>y</c>.</returns>
+    public static Vector2D Min(Vector2D x, Vector2D y) => new(MathF.Min(x.X, y.X), MathF.Min(x.Y, y.Y));
+
+    /// <summary>
+    ///     Returns the larger of two vectors component-wise.
+    /// </summary>
+    /// <param name="x">The first vector to compare.</param>
+    /// <param name="y">The second vector to compare.</param>
+    /// <returns>The larger of <c>x</c> and <c>y</c>.</returns>
+    public static Vector2D Max(Vector2D x, Vector2D y) => new(MathF.Max(x.X, y.X), MathF.Max(x.Y, y.Y));
+
+    /// <summary>
+    ///     Clamp a vector to a given range.
+    /// </summary>
+    /// <param name="x">The vector to clamp.</param>
+    /// <param name="min">The minimum bound of the clamping range.</param>
+    /// <param name="max">The maximum bound of the clamping range.</param>
+    /// <param name="type">Which clamping scheme to use.</param>
+    /// <returns>The vector clamped to the given range.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     The <c>min</c> must be lesser than or equal to the <c>max</c> on either
+    ///     the components or the length based on which clamping scheme is used.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">The clamping scheme must be valid.</exception>
+    public static Vector2D Clamp(Vector2D x, Vector2D min, Vector2D max, ClampType type = ClampType.ComponentWise)
+    {
+        switch (type)
+        {
+            case ClampType.ComponentWise:
+            {
+                if (min.X > max.X || min.Y > max.Y)
+                    throw new ArgumentOutOfRangeException(nameof(min), min,
+                        "Minimum bound cannot be greater than maximum bound on either component.");
+
+                float resultX = MathF.Max(min.X, MathF.Min(max.X, x.X));
+                float resultY = MathF.Max(min.Y, MathF.Min(max.Y, x.Y));
+                return new(resultX, resultY);
+            }
+
+            case ClampType.LengthWise:
+            {
+                float xLength = x.Length();
+                float minLength = min.Length();
+                float maxLength = max.Length();
+
+                if (minLength > maxLength)
+                    throw new ArgumentOutOfRangeException(nameof(min), min,
+                        "Minimum length cannot be greater than maximum length.");
+
+                if (xLength < minLength)
+                    return min;
+
+                if (xLength > maxLength)
+                    return max;
+
+                return x;
+            }
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(type), type, null);
+        }
+    }
+}

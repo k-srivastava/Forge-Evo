@@ -120,4 +120,47 @@ public class Vector2DTest
         Assert.True(a == b);
         Assert.True(a != c);
     }
+
+    [Fact]
+    public void Clamp_ComponentWise_Works()
+    {
+        Vector2D a = new(10F, 20F);
+        Vector2D b = new(1F, 2F);
+        Vector2D c = new(20F, 2F);
+
+        Vector2D min = new(5F, 6F);
+        Vector2D max = new(15F, 25F);
+
+        Vector2D clampA = VectorMath.Clamp(a, min, max);
+        Vector2D clampB = VectorMath.Clamp(b, min, max);
+        Vector2D clampC = VectorMath.Clamp(c, min, max);
+
+        Assert.Equal(clampA.X, a.X);
+        Assert.Equal(clampA.Y, a.Y);
+
+        Assert.Equal(clampB.X, min.X);
+        Assert.Equal(clampB.Y, min.Y);
+
+        Assert.Equal(clampC.X, max.X);
+        Assert.Equal(clampC.Y, min.Y);
+    }
+
+    [Fact]
+    public void Clamp_LengthWise_Works()
+    {
+        Vector2D a = new(10F, 20F);
+        Vector2D b = new(1F, 2F);
+        Vector2D c = new(20F, 2F);
+
+        Vector2D min = new(5F, 6F);
+        Vector2D max = new(15F, 25F);
+
+        Vector2D clampA = VectorMath.Clamp(a, min, max, ClampType.LengthWise);
+        Vector2D clampB = VectorMath.Clamp(b, min, max, ClampType.LengthWise);
+        Vector2D clampC = VectorMath.Clamp(c, min, max, ClampType.LengthWise);
+
+        Assert.Equal(clampA, a);
+        Assert.Equal(clampB, min);
+        Assert.Equal(clampC, c);
+    }
 }
