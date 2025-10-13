@@ -10,6 +10,7 @@ public class ShapeGame() : Game(title: "Shape Demo")
 
     private readonly Color _background = new(100, 149, 237);
     private Circle[] _circles = [];
+    private Rectangle _rectangle;
 
     protected override void Initialize()
     {
@@ -30,6 +31,9 @@ public class ShapeGame() : Game(title: "Shape Demo")
                 Color.PureBlue.WithAlpha(100), Circle.MaxSegments
             )
         ];
+
+        _rectangle = new(new(25, 25), new(Display.Size.Width - 50, Display.Size.Height - 50),
+            Color.White.WithAlpha(100));
     }
 
     protected override void Update(float deltaTime)
@@ -47,12 +51,20 @@ public class ShapeGame() : Game(title: "Shape Demo")
         else if (InputHandler.IsKeyDown(Key.Down))
             for (var i = 0; i < _circles.Length; i++)
                 _circles[i].Radius -= 200 * deltaTime;
+
+        if (InputHandler.IsKeyDown(Key.Right))
+            _rectangle.Rotation += 50 * deltaTime;
+
+        else if (InputHandler.IsKeyDown(Key.Left))
+            _rectangle.Rotation -= 50 * deltaTime;
     }
 
     protected override void Render()
     {
         foreach (Circle circle in _circles)
             circle.Enqueue();
+
+        _rectangle.Enqueue();
 
         Display.Render(_background);
     }

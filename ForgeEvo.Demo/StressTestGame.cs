@@ -7,7 +7,8 @@ namespace ForgeEvo.Demo;
 public class StressTestGame() : Game(title: "Stress Test Demo")
 {
     private readonly Color _backgroundColor = new(100, 149, 237);
-    private readonly List<Circle> _circles = new((int)CircleRenderer.MaxRenderQueueSize);
+    private readonly List<Circle> _circles = new((int)ShapeRenderer.MaxCircleRenderQueueSize);
+    private readonly List<Rectangle> _rectangles = new((int)ShapeRenderer.MaxRectangleRenderQueueSize);
     private readonly List<Image> _images = new((int)ImageRenderer.MaxRenderQueueSize);
 
     private Sprite _sprite = null!;
@@ -43,6 +44,9 @@ public class StressTestGame() : Game(title: "Stress Test Demo")
         foreach (Circle circle in _circles)
             circle.Enqueue();
 
+        foreach (Rectangle rectangle in _rectangles)
+            rectangle.Enqueue();
+
         foreach (Image image in _images)
             image.Enqueue();
 
@@ -69,6 +73,29 @@ public class StressTestGame() : Game(title: "Stress Test Demo")
             Color color = new Color(colorBytes[0], colorBytes[1], colorBytes[2]).WithAlpha(100);
 
             _circles.Add(new(position, radius, color));
+        }
+
+        _rectangles.Clear();
+
+        for (var i = 0; i < _rectangles.Capacity; i++)
+        {
+            Vector2D position = new(
+                (float)_random.NextDouble() * Display.Size.Width,
+                (float)_random.NextDouble() * Display.Size.Height
+            );
+
+            Size2D size = new(
+                (float)_random.NextDouble() * 200,
+                (float)_random.NextDouble() * 200
+            );
+
+            float rotation = (float)_random.NextDouble() * 360;
+
+            var colorBytes = new byte[3];
+            _random.NextBytes(colorBytes);
+            Color color = new Color(colorBytes[0], colorBytes[1], colorBytes[2]).WithAlpha(100);
+
+            _rectangles.Add(new(position, size, color, rotation));
         }
     }
 
