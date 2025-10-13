@@ -34,6 +34,10 @@ public class ShapeGame() : Game(title: "Shape Demo")
 
         _rectangle = new(new(25, 25), new(Display.Size.Width - 50, Display.Size.Height - 50),
             Color.White.WithAlpha(100));
+
+        EventBus
+            .GetByName(InternalEvent.DisplayResized.ToName())
+            .Subscribe(() => _rectangle.Size = new(Display.Size.Width - 50, Display.Size.Height - 50));
     }
 
     protected override void Update(float deltaTime)
@@ -57,6 +61,9 @@ public class ShapeGame() : Game(title: "Shape Demo")
 
         else if (InputHandler.IsKeyDown(Key.Left))
             _rectangle.Rotation -= 50 * deltaTime;
+
+        else if (InputHandler.IsKeyPressed(Key.Space))
+            _rectangle.Rotation = 0;
     }
 
     protected override void Render()
