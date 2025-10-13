@@ -24,10 +24,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="Graphics\Shaders\circle.frag.hlsl">
+        <None Include="Graphics\Shaders\shape.frag.hlsl">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
-        <None Include="Graphics\Shaders\circle.vert.hlsl">
+        <None Include="Graphics\Shaders\shape.vert.hlsl">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>

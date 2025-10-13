@@ -79,11 +79,6 @@ public interface IRenderer<in TRenderItem, out TSelf> : IRenderer
 public sealed class MasterRenderer : IRenderer
 {
     /// <summary>
-    ///     Circle renderer.
-    /// </summary>
-    private readonly CircleRenderer? _circleRenderer;
-
-    /// <summary>
     ///     Image renderer.
     /// </summary>
     private readonly ImageRenderer? _imageRenderer;
@@ -92,6 +87,11 @@ public sealed class MasterRenderer : IRenderer
     ///     List of all the renderers.
     /// </summary>
     private readonly IRenderer[] _renderers;
+
+    /// <summary>
+    ///     Shape renderer.
+    /// </summary>
+    private readonly ShapeRenderer? _shapeRenderer;
 
     /// <summary>
     ///     Create a new primary renderer with the given renderers.
@@ -109,8 +109,8 @@ public sealed class MasterRenderer : IRenderer
                     _imageRenderer = imageRenderer;
                     break;
 
-                case CircleRenderer circleRenderer:
-                    _circleRenderer = circleRenderer;
+                case ShapeRenderer shapeRenderer:
+                    _shapeRenderer = shapeRenderer;
                     break;
             }
         }
@@ -139,7 +139,7 @@ public sealed class MasterRenderer : IRenderer
     /// <returns>New master renderer.</returns>
     public static MasterRenderer CreateDefault(GraphicsDevice device) => new(
         ImageRenderer.CreateDefault(device),
-        CircleRenderer.CreateDefault(device)
+        ShapeRenderer.CreateDefault(device)
     );
 
     /// <summary>
@@ -156,8 +156,8 @@ public sealed class MasterRenderer : IRenderer
                 _imageRenderer?.Enqueue(image);
                 return true;
 
-            case Circle circle:
-                _circleRenderer?.Enqueue(circle);
+            case IShape shape:
+                _shapeRenderer?.Enqueue(shape);
                 return true;
         }
 
@@ -376,66 +376,110 @@ public sealed class ImageRenderer(
     #endregion
 }
 
-/// <summary>
-///     Circle renderer that renders <see cref="Circle" />s.
-/// </summary>
-/// <param name="device">Graphics device of the renderer's parent.</param>
-/// <param name="pipeline">Render pipeline to be followed.</param>
-/// <param name="resourceLayout">Resource layout of the <c>pipeline</c>.</param>
-/// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
-public sealed class CircleRenderer(
+public sealed class ShapeRenderer(
     GraphicsDevice device,
     Pipeline pipeline,
     ResourceLayout resourceLayout,
     DeviceBuffer transformBuffer
-) : IRenderer<Circle, CircleRenderer>
+) : IRenderer<IShape, ShapeRenderer>
 {
-    /// <summary>
-    ///     Index object buffer to hold vertex order, updated every render cycle.
-    /// </summary>
-    private readonly DeviceBuffer _dynamicIndexBuffer = device.ResourceFactory.CreateBuffer(new(
-        sizeof(ushort) * MaxIndices,
-        BufferUsage.IndexBuffer | BufferUsage.Dynamic
-    ));
-
-    /// <summary>
-    ///     Vertex object buffer to hold vertex positions, updated every render cycle.
-    /// </summary>
-    private readonly DeviceBuffer _dynamicVertexBuffer = device.ResourceFactory.CreateBuffer(new(
-        sizeof(float) * (2 + 4) * MaxVertices,
-        BufferUsage.VertexBuffer | BufferUsage.Dynamic
-    ));
-
     /// <summary>
     ///     Vertex orders of all the circles to be rendered.
     /// </summary>
-    private readonly ushort[] _indices = new ushort[MaxIndices];
+    private readonly ushort[] _circleIndices = new ushort[MaxCircleIndices];
 
     /// <summary>
     ///     Queue of circles to be rendered.
     /// </summary>
-    private readonly Queue<Circle> _renderQueue = new();
+    private readonly Queue<Circle> _circleRenderQueue = new();
 
     /// <summary>
     ///     Vertices of all the circles to be rendered.
     /// </summary>
-    private readonly Vertex[] _vertices = new Vertex[MaxVertices];
+    private readonly Vertex[] _circleVertices = new Vertex[MaxCircleVertices];
 
     /// <summary>
-    ///     Maximum vertices that can be rendered at once.
+    ///     Index object buffer to hold vertex order of all the circles, updated every render cycle.
     /// </summary>
-    private static uint MaxVertices => MaxRenderQueueSize * (Circle.MaxSegments + 2);
+    private readonly DeviceBuffer _dynamicCircleIndexBuffer = device.ResourceFactory.CreateBuffer(new(
+        sizeof(ushort) * MaxCircleIndices,
+        BufferUsage.IndexBuffer | BufferUsage.Dynamic
+    ));
 
     /// <summary>
-    ///     Maximum indices corresponding to the vertices that can be rendered at once.
+    ///     Vertex object buffer to hold vertex positions of all the circles, updated every render cycle.
     /// </summary>
-    private static uint MaxIndices => MaxRenderQueueSize * Circle.MaxSegments * 3;
+    private readonly DeviceBuffer _dynamicCircleVertexBuffer = device.ResourceFactory.CreateBuffer(new(
+        sizeof(float) * (2 + 4) * MaxCircleVertices,
+        BufferUsage.VertexBuffer | BufferUsage.Dynamic
+    ));
 
-    #region IRenderer<Circle,CircleRenderer> Members
+    /// <summary>
+    ///     Index object buffer to hold vertex order of all the rectangles, updated every render cycle.
+    /// </summary>
+    private readonly DeviceBuffer _dynamicRectangleIndexBuffer = device.ResourceFactory.CreateBuffer(new(
+        sizeof(ushort) * MaxRectangleIndices,
+        BufferUsage.IndexBuffer | BufferUsage.Dynamic
+    ));
 
-    public static uint MaxRenderQueueSize => 128;
+    /// <summary>
+    ///     Vertex object buffer to hold vertex positions of all the rectangles, updated every render cycle.
+    /// </summary>
+    private readonly DeviceBuffer _dynamicRectangleVertexBuffer = device.ResourceFactory.CreateBuffer(new(
+        sizeof(float) * (2 + 4) * MaxRectangleVertices,
+        BufferUsage.VertexBuffer | BufferUsage.Dynamic
+    ));
 
-    public static CircleRenderer CreateDefault(GraphicsDevice device)
+    /// <summary>
+    ///     Vertex orders of all the rectangles to be rendered.
+    /// </summary>
+    private readonly ushort[] _rectangleIndices = new ushort[MaxRectangleIndices];
+
+    /// <summary>
+    ///     Queue of rectangles to be rendered.
+    /// </summary>
+    private readonly Queue<Rectangle> _rectangleRenderQueue = new();
+
+    /// <summary>
+    ///     Vertices of all the rectangles to be rendered.
+    /// </summary>
+    private readonly Vertex[] _rectangleVertices = new Vertex[MaxRectangleVertices];
+
+    /// <summary>
+    ///     Maximum rectangle vertices that can be rendered at once.
+    /// </summary>
+    private static uint MaxRectangleVertices => MaxRectangleRenderQueueSize * 4;
+
+    /// <summary>
+    ///     Maximum rectangle indices corresponding to the vertices that can be rendered at once.
+    /// </summary>
+    private static uint MaxRectangleIndices => MaxRectangleRenderQueueSize * 6;
+
+    /// <summary>
+    ///     Maximum queue size of the rectangle render queue.
+    /// </summary>
+    public static uint MaxRectangleRenderQueueSize => 128;
+
+    /// <summary>
+    ///     Maximum queue size of the circle render queue.
+    /// </summary>
+    public static uint MaxCircleRenderQueueSize => 128;
+
+    /// <summary>
+    ///     Maximum circle vertices that can be rendered at once.
+    /// </summary>
+    private static uint MaxCircleVertices => MaxCircleRenderQueueSize * (Circle.MaxSegments + 2);
+
+    /// <summary>
+    ///     Maximum circle indices corresponding to the vertices that can be rendered at once.
+    /// </summary>
+    private static uint MaxCircleIndices => MaxCircleRenderQueueSize * Circle.MaxSegments * 3;
+
+    #region IRenderer<IShape,ShapeRenderer> Members
+
+    public static uint MaxRenderQueueSize => MaxRectangleRenderQueueSize + MaxCircleRenderQueueSize;
+
+    public static ShapeRenderer CreateDefault(GraphicsDevice device)
     {
         DeviceBuffer transformBuffer = device.ResourceFactory.CreateBuffer(new(
             sizeof(float) * 4 * 4, BufferUsage.UniformBuffer | BufferUsage.Dynamic
@@ -446,9 +490,9 @@ public sealed class CircleRenderer(
         ));
 
         Shader vertexShader =
-            RendererUtils.LoadShader(device, "Graphics/Shaders/circle.vert.hlsl", ShaderStages.Vertex);
+            RendererUtils.LoadShader(device, "Graphics/Shaders/shape.vert.hlsl", ShaderStages.Vertex);
         Shader fragmentShader =
-            RendererUtils.LoadShader(device, "Graphics/Shaders/circle.frag.hlsl", ShaderStages.Fragment);
+            RendererUtils.LoadShader(device, "Graphics/Shaders/shape.frag.hlsl", ShaderStages.Fragment);
 
         var pipelineDescription = new GraphicsPipelineDescription
         {
@@ -480,7 +524,48 @@ public sealed class CircleRenderer(
 
     public void Render(CommandList commandList, Size2D display)
     {
-        if (_renderQueue.Count == 0)
+        RenderCircles(commandList, display);
+        RenderRectangles(commandList, display);
+    }
+
+    public void Enqueue(IShape item)
+    {
+        switch (item)
+        {
+            case Circle when _circleRenderQueue.Count >= MaxCircleRenderQueueSize:
+                throw new InvalidOperationException("Circle render queue is full.");
+
+            case Circle circle:
+                _circleRenderQueue.Enqueue(circle);
+                break;
+
+            case Rectangle when _rectangleRenderQueue.Count >= MaxRectangleRenderQueueSize:
+                throw new InvalidOperationException("Rectangle render queue is full.");
+
+            case Rectangle rectangle:
+                _rectangleRenderQueue.Enqueue(rectangle);
+                break;
+        }
+    }
+
+    public void Dispose()
+    {
+        pipeline.Dispose();
+        resourceLayout.Dispose();
+
+        _dynamicCircleVertexBuffer.Dispose();
+        _dynamicCircleIndexBuffer.Dispose();
+        _dynamicRectangleVertexBuffer.Dispose();
+        _dynamicRectangleIndexBuffer.Dispose();
+
+        transformBuffer.Dispose();
+    }
+
+    #endregion
+
+    private void RenderCircles(CommandList commandList, Size2D display)
+    {
+        if (_circleRenderQueue.Count == 0)
             return;
 
         commandList.SetPipeline(pipeline);
@@ -489,17 +574,17 @@ public sealed class CircleRenderer(
         var indexCount = 0;
         ushort vertexOffset = 0;
 
-        while (_renderQueue.Count > 0)
+        while (_circleRenderQueue.Count > 0)
         {
-            Circle circle = _renderQueue.Dequeue();
+            Circle circle = _circleRenderQueue.Dequeue();
 
             var color = circle.Color.ToVector4();
-            _vertices[vertexCount++] = new(circle.Center, color);
+            _circleVertices[vertexCount++] = new(circle.Center, color);
 
             for (uint i = 0; i <= circle.Segments; i++)
             {
                 float angle = 2 * MathF.PI * i / circle.Segments;
-                _vertices[vertexCount++] = new(
+                _circleVertices[vertexCount++] = new(
                     new(
                         circle.Center.X + MathF.Cos(angle) * circle.Radius,
                         circle.Center.Y + MathF.Sin(angle) * circle.Radius
@@ -510,22 +595,22 @@ public sealed class CircleRenderer(
 
             for (ushort i = 1; i <= circle.Segments; i++)
             {
-                _indices[indexCount++] = vertexOffset;
-                _indices[indexCount++] = (ushort)(vertexOffset + i);
-                _indices[indexCount++] = (ushort)(vertexOffset + i + 1);
+                _circleIndices[indexCount++] = vertexOffset;
+                _circleIndices[indexCount++] = (ushort)(vertexOffset + i);
+                _circleIndices[indexCount++] = (ushort)(vertexOffset + i + 1);
             }
 
             vertexOffset += (ushort)(circle.Segments + 2);
         }
 
-        commandList.UpdateBuffer(_dynamicVertexBuffer, 0, _vertices);
-        commandList.UpdateBuffer(_dynamicIndexBuffer, 0, _indices);
+        commandList.UpdateBuffer(_dynamicCircleVertexBuffer, 0, _circleVertices);
+        commandList.UpdateBuffer(_dynamicCircleIndexBuffer, 0, _circleIndices);
 
-        Matrix4x4 screenToNdc = CreateCircleTransform(display);
+        Matrix4x4 screenToNdc = CreateTransform(display);
         commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
 
-        commandList.SetVertexBuffer(0, _dynamicVertexBuffer);
-        commandList.SetIndexBuffer(_dynamicIndexBuffer, IndexFormat.UInt16);
+        commandList.SetVertexBuffer(0, _dynamicCircleVertexBuffer);
+        commandList.SetIndexBuffer(_dynamicCircleIndexBuffer, IndexFormat.UInt16);
 
         using ResourceSet resourceSet = device.ResourceFactory.CreateResourceSet(new(
             resourceLayout, transformBuffer
@@ -535,38 +620,70 @@ public sealed class CircleRenderer(
         commandList.DrawIndexed((uint)indexCount, 1, 0, 0, 0);
     }
 
-    public void Enqueue(Circle item)
+    private void RenderRectangles(CommandList commandList, Size2D display)
     {
-        if (_renderQueue.Count >= MaxRenderQueueSize)
-            throw new InvalidOperationException("Circle render queue is full.");
+        if (_rectangleRenderQueue.Count == 0)
+            return;
 
-        _renderQueue.Enqueue(item);
+        commandList.SetPipeline(pipeline);
+
+        var vertexCount = 0;
+        var indexCount = 0;
+        ushort vertexOffset = 0;
+
+        while (_rectangleRenderQueue.Count > 0)
+        {
+            Rectangle rectangle = _rectangleRenderQueue.Dequeue();
+
+            var color = rectangle.Color.ToVector4();
+            Vector2D[] corners = rectangle.Corners;
+
+            foreach (Vector2D corner in corners)
+                _rectangleVertices[vertexCount++] = new(corner, color);
+
+            Console.WriteLine("\n");
+
+            _rectangleIndices[indexCount++] = vertexOffset;
+            _rectangleIndices[indexCount++] = (ushort)(vertexOffset + 1);
+            _rectangleIndices[indexCount++] = (ushort)(vertexOffset + 2);
+
+            _rectangleIndices[indexCount++] = vertexOffset;
+            _rectangleIndices[indexCount++] = (ushort)(vertexOffset + 2);
+            _rectangleIndices[indexCount++] = (ushort)(vertexOffset + 3);
+
+            vertexOffset += 4;
+        }
+
+        commandList.UpdateBuffer(_dynamicRectangleVertexBuffer, 0, _rectangleVertices);
+        commandList.UpdateBuffer(_dynamicRectangleIndexBuffer, 0, _rectangleIndices);
+
+        Matrix4x4 screenToNdc = CreateTransform(display);
+        commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
+
+        commandList.SetVertexBuffer(0, _dynamicRectangleVertexBuffer);
+        commandList.SetIndexBuffer(_dynamicRectangleIndexBuffer, IndexFormat.UInt16);
+
+        using ResourceSet resourceSet = device.ResourceFactory.CreateResourceSet(new(
+            resourceLayout, transformBuffer
+        ));
+
+        commandList.SetGraphicsResourceSet(0, resourceSet);
+        commandList.DrawIndexed((uint)indexCount, 1, 0, 0, 0);
     }
-
-    public void Dispose()
-    {
-        pipeline.Dispose();
-        resourceLayout.Dispose();
-        _dynamicVertexBuffer.Dispose();
-        _dynamicIndexBuffer.Dispose();
-        transformBuffer.Dispose();
-    }
-
-    #endregion
 
     /// <summary>
-    ///     Calculate the transform matrix for a given <see cref="Circle" />.
+    ///     Calculate the transform matrix for a given <see cref="IShape" />.
     /// </summary>
-    /// <param name="display">Size of the display to which the circle is rendered.</param>
-    /// <returns>Transform matrix of the curl used in the fragment shader.</returns>
-    private static Matrix4x4 CreateCircleTransform(Size2D display) =>
+    /// <param name="display">Size of the display to which the shape is rendered.</param>
+    /// <returns>Transform matrix of the shape used in the fragment shader.</returns>
+    private static Matrix4x4 CreateTransform(Size2D display) =>
         Matrix4x4.CreateScale(2F / display.Width, -2F / display.Height, 1)
         * Matrix4x4.CreateTranslation(-1, 1, 0);
 
     #region Nested type: Vertex
 
     /// <summary>
-    ///     Vertex of each <see cref="Circle" /> rendered to the display.
+    ///     Vertex of each <see cref="IShape" /> rendered to the display.
     /// </summary>
     /// <param name="Position">Position of the vertex.</param>
     /// <param name="Color">Color of the vertex.</param>
