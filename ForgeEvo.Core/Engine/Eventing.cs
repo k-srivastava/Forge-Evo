@@ -360,6 +360,11 @@ public static class EventBus
 public enum InternalEvent
 {
     /// <summary>
+    ///     Event fired when the <see cref="Display" /> is resized.
+    /// </summary>
+    DisplayResized,
+
+    /// <summary>
     ///     Event fired once when the <see cref="Game" /> has completed initialization.
     /// </summary>
     GameInitialized,
@@ -411,6 +416,7 @@ public static class InternalEventExtensions
     /// </exception>
     public static string ToName(this InternalEvent @event) => @event switch
     {
+        InternalEvent.DisplayResized => "<Display-Resized>",
         InternalEvent.GameInitialized => "<Game-Initialized>",
         InternalEvent.GameUpdated => "<Game-Updated>",
         InternalEvent.GameRendered => "<Game-Rendered>",

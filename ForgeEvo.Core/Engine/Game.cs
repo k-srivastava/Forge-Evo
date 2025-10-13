@@ -48,17 +48,22 @@ public abstract class Game
     /// <param name="title">Title of the game display.</param>
     protected Game(uint width = 800, uint height = 600, string title = "Forge Evo")
     {
+        EventBus.RegisterInternalEvents(
+            InternalEvent.DisplayResized,
+            InternalEvent.GameInitialized,
+            InternalEvent.GameUpdated,
+            InternalEvent.GameRendered,
+            InternalEvent.KeyPressed,
+            InternalEvent.KeyReleased,
+            InternalEvent.MousePressed,
+            InternalEvent.MouseReleased
+        );
+        
         Display = new(width, height, title);
         Display.Window.Closed += () => _running = false;
 
         _stopwatch = Stopwatch.StartNew();
-
-        EventBus.RegisterInternalEvents(
-            InternalEvent.GameInitialized,
-            InternalEvent.GameUpdated,
-            InternalEvent.GameRendered
-        );
-
+        
         _gameInitializedEvent = EventBus.GetByName(InternalEvent.GameInitialized.ToName());
         _gameUpdatedEvent = EventBus.GetByName(InternalEvent.GameUpdated.ToName());
         _gameRenderedEvent = EventBus.GetByName(InternalEvent.GameRendered.ToName());

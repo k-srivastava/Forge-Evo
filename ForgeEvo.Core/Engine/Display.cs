@@ -58,6 +58,8 @@ public class Display : IDisposable
                 Device.MainSwapchain.Framebuffer.Height != window.Height
             )
                 Device.ResizeMainWindow((uint)Window.Width, (uint)Window.Height);
+
+            EventBus.GetByName(InternalEvent.DisplayResized.ToName()).Post();
         };
 
         Instance = this;
