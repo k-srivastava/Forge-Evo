@@ -188,6 +188,13 @@ public struct Rectangle(in Vector2D topLeft, in Size2D size, in Color color, in 
     {
         get
         {
+            if (Rotation == 0)
+                return
+                [
+                    TopLeft, new(TopLeft.X + _size.Width, TopLeft.Y),
+                    new(TopLeft.X + _size.Width, TopLeft.Y + _size.Height), new(TopLeft.X, TopLeft.Y + _size.Height)
+                ];
+
             Size2D halfSize = _size / 2F;
             Vector2D[] local =
             [
