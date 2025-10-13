@@ -6,7 +6,7 @@ namespace ForgeEvo.Core.Graphics;
 /// <summary>
 ///     Default interface for a shape.
 /// </summary>
-public interface IShape
+public interface IShape : IRenderable
 {
     /// <summary>
     ///     Center of the shape's bounding box.
@@ -27,7 +27,7 @@ public interface IShape
 /// <summary>
 ///     Circle shape.
 /// </summary>
-public struct Circle : IShape, IRenderable
+public struct Circle : IShape
 {
     /// <summary>
     ///     Minimum number of segments used to render the circle.
@@ -111,5 +111,113 @@ public struct Circle : IShape, IRenderable
     {
         if (!Display.Instance.Renderer.TryEnqueue(this))
             throw new InvalidOperationException("Master renderer does not have a circle renderer.");
+    }
+}
+
+/// <summary>
+///     Create a new rectangle.
+/// </summary>
+/// <param name="topLeft">Top-left of the rectangle.</param>
+/// <param name="size">Size of the rectangle.</param>
+/// <param name="color">Color of the rectangle.</param>
+/// <param name="rotation">Rotation of the rectangle.</param>
+public struct Rectangle(Vector2D topLeft, Size2D size, Color color, float rotation = 0F) : IShape
+{
+    /// <summary>
+    ///     Top-left of the rectangle.
+    /// </summary>
+    private Vector2D _topLeft = topLeft;
+
+    /// <summary>
+    ///     Size of the rectangle.
+    /// </summary>
+    private Size2D _size = size;
+
+    /// <summary>
+    ///     Color of the rectangle.
+    /// </summary>
+    public Color Color = color;
+
+    /// <summary>
+    ///     Rotation of the rectangle.
+    /// </summary>
+    public float Rotation = rotation;
+
+    public Vector2D TopLeft
+    {
+        get => _topLeft;
+        set => _topLeft = value;
+    }
+
+    public Vector2D Center
+    {
+        get => new(_topLeft.X + _size.Width / 2F, _topLeft.Y + _size.Height / 2F);
+        set => _topLeft = new(value.X - _size.Width / 2F, value.Y - _size.Height / 2F);
+    }
+
+    public Size2D Size
+    {
+        get => _size;
+        set => _size = value;
+    }
+
+    /// <summary>
+    ///     Axis-aligned bounding box (AABB) of the retangle represented as a pair of minimum and maximum points.
+    /// </summary>
+    public (Vector2D min, Vector2D max) BoundingBox
+    {
+        get
+        {
+            Vector2D[] corners = Corners;
+            Vector2D min = corners[0], max = corners[0];
+
+            foreach (Vector2D corner in corners)
+            {
+                min = VectorMath.Min(min, corner);
+                max = VectorMath.Max(max, corner);
+            }
+
+            return (min, max);
+        }
+    }
+
+    /// <summary>
+    ///     Four corners of the rectangle.
+    /// </summary>
+    public Vector2D[] Corners
+    {
+        get
+        {
+            Size2D halfSize = _size / 2F;
+            Vector2D[] local =
+            [
+                new(-halfSize.Width, -halfSize.Height),
+                new(halfSize.Width, -halfSize.Height),
+                new(halfSize.Width, halfSize.Height),
+                new(-halfSize.Width, halfSize.Height)
+            ];
+
+            Vector2D center = Center;
+
+            float cos = MathF.Cos(Rotation * MathF.PI / 180F);
+            float sin = MathF.Sin(Rotation * MathF.PI / 180F);
+
+            var world = new Vector2D[4];
+            for (var i = 0; i < 4; i++)
+            {
+                world[i] = center + new Vector2D(
+                    cos * local[i].X - sin * local[i].Y,
+                    sin * local[i].X + cos * local[i].Y
+                );
+            }
+
+            return world;
+        }
+    }
+
+    public void Enqueue()
+    {
+        if (!Display.Instance.Renderer.TryEnqueue(this))
+            throw new InvalidOperationException("Master renderer does not have a rectangle renderer.");
     }
 }
