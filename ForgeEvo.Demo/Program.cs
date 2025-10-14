@@ -1,5 +1,5 @@
 ﻿using ForgeEvo.Core.Engine;
 using ForgeEvo.Demo;
 
-Game demo = new BouncingBallGame();
+Game demo = new ShapeGame();
 demo.Run();
