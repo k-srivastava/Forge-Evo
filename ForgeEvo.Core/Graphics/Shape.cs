@@ -115,33 +115,58 @@ public struct Circle : IShape
 }
 
 /// <summary>
-///     Create a new rectangle.
+///     Rectangle shape.
 /// </summary>
-/// <param name="topLeft">Top-left of the rectangle.</param>
-/// <param name="size">Size of the rectangle.</param>
-/// <param name="color">Color of the rectangle.</param>
-/// <param name="rotation">Rotation of the rectangle.</param>
-public struct Rectangle(in Vector2D topLeft, in Size2D size, in Color color, in float rotation = 0F) : IShape
+public struct Rectangle : IShape
 {
     /// <summary>
     ///     Top-left of the rectangle.
     /// </summary>
-    private Vector2D _topLeft = topLeft;
+    private Vector2D _topLeft;
 
     /// <summary>
     ///     Size of the rectangle.
     /// </summary>
-    private Size2D _size = size;
+    private Size2D _size;
 
     /// <summary>
     ///     Color of the rectangle.
     /// </summary>
-    public Color Color = color;
+    public Color Color;
 
     /// <summary>
     ///     Rotation of the rectangle.
     /// </summary>
-    public float Rotation = rotation;
+    public float Rotation;
+
+    /// <summary>
+    ///     Create a new rectangle.
+    /// </summary>
+    /// <param name="topLeft">Top-left of the rectangle.</param>
+    /// <param name="size">Size of the rectangle.</param>
+    /// <param name="color">Color of the rectangle.</param>
+    /// <param name="rotation">Rotation of the rectangle.</param>
+    public Rectangle(Vector2D topLeft, Size2D size, Color color, float rotation = 0F)
+    {
+        _topLeft = topLeft;
+        _size = size;
+        Color = color;
+        Rotation = rotation;
+    }
+
+    /// <summary>
+    ///     Create a new rectangle.
+    /// </summary>
+    /// <param name="topLeft">Top-left of the rectangle.</param>
+    /// <param name="bottomRight">Bottom-right of the rectangle.</param>
+    /// <param name="color">Color of the rectangle.</param>
+    public Rectangle(Vector2D topLeft, Vector2D bottomRight, Color color)
+    {
+        _topLeft = topLeft;
+        _size = new(bottomRight.X - topLeft.X, bottomRight.Y - topLeft.Y);
+        Color = color;
+        Rotation = 0F;
+    }
 
     public Vector2D TopLeft
     {
