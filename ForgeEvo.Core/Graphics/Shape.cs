@@ -9,14 +9,14 @@ namespace ForgeEvo.Core.Graphics;
 public interface IShape : IRenderable
 {
     /// <summary>
-    ///     Center of the shape's bounding box.
-    /// </summary>
-    Vector2D Center { get; set; }
-
-    /// <summary>
     ///     Top-left of the shape's bounding box.
     /// </summary>
     Vector2D TopLeft { get; set; }
+
+    /// <summary>
+    ///     Center of the shape's bounding box.
+    /// </summary>
+    Vector2D Center { get; set; }
 
     /// <summary>
     ///     Size of the shape's bounding box.
