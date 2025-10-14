@@ -641,8 +641,6 @@ public sealed class ShapeRenderer(
             foreach (Vector2D corner in corners)
                 _rectangleVertices[vertexCount++] = new(corner, color);
 
-            Console.WriteLine("\n");
-
             _rectangleIndices[indexCount++] = vertexOffset;
             _rectangleIndices[indexCount++] = (ushort)(vertexOffset + 1);
             _rectangleIndices[indexCount++] = (ushort)(vertexOffset + 2);
