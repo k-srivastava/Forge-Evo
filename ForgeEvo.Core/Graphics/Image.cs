@@ -15,7 +15,7 @@ public struct Image : IRenderable, IDisposable
     internal readonly Sprite Sprite;
 
     /// <summary>
-    ///     Unique indeitifier of the sprite for quick reference.
+    ///     Unique identifier of the sprite for quick reference.
     /// </summary>
     public readonly int SpriteId;
 
@@ -30,7 +30,7 @@ public struct Image : IRenderable, IDisposable
     public Vector2D Scale;
 
     /// <summary>
-    ///     Create a new image using an exisitng sprite referenced by its ID in the <see cref="SpriteRegistry" />.
+    ///     Create a new image using an existing sprite referenced by its ID in the <see cref="SpriteRegistry" />.
     /// </summary>
     /// <param name="spriteId">ID of the sprite used by the image.</param>
     /// <param name="position">Position of the image.</param>
@@ -47,9 +47,9 @@ public struct Image : IRenderable, IDisposable
     }
 
     /// <summary>
-    ///     Create an new image directly from a sprite.
+    ///     Create a new image directly from a sprite.
     /// </summary>
-    /// <param name="sprite">Sprite to be used by the iamge.</param>
+    /// <param name="sprite">Sprite to be used by the image.</param>
     /// <param name="position">Position of the image.</param>
     /// <param name="scale">Scale of the image.</param>
     public Image(Sprite sprite, Vector2D position, Vector2D scale)
