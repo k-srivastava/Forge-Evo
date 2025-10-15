@@ -204,6 +204,25 @@ public sealed class ShapeRenderer(
     private ResourceSet? _resourceSet;
 
     /// <summary>
+    ///     Initialize the cache of circle angles.
+    /// </summary>
+    static ShapeRenderer()
+    {
+        uint[] commonSegments = [3, 8, 16, 32, 64];
+        foreach (uint segments in commonSegments)
+        {
+            var angles = new (float cos, float sin)[segments + 1];
+            for (uint i = 0; i <= segments; i++)
+            {
+                float angle = 2 * MathF.PI * i / segments;
+                angles[i] = (MathF.Cos(angle), MathF.Sin(angle));
+            }
+
+            CircleAngleCache[segments] = angles;
+        }
+    }
+
+    /// <summary>
     ///     Maximum number of shape vertices that can be rendered at once.
     /// </summary>
     private static uint MaxTotalVertices => MaxCircleVertices + MaxRectangleVertices + MaxTriangleVertices;
@@ -353,13 +372,13 @@ public sealed class ShapeRenderer(
             var color = circle.Color.ToVector4();
             _vertices[vertexCount++] = new(circle.Center, color);
 
+            (float cos, float sin)[] angles = GetCircleAngles(circle.Segments);
             for (uint i = 0; i <= circle.Segments; i++)
             {
-                float angle = 2 * MathF.PI * i / circle.Segments;
                 _vertices[vertexCount++] = new(
                     new(
-                        circle.Center.X + MathF.Cos(angle) * circle.Radius,
-                        circle.Center.Y + MathF.Sin(angle) * circle.Radius
+                        circle.Center.X + angles[i].cos * circle.Radius,
+                        circle.Center.Y + angles[i].sin * circle.Radius
                     ),
                     color
                 );
@@ -473,6 +492,32 @@ public sealed class ShapeRenderer(
     ///     Maximum circle indices corresponding to the vertices that can be rendered at once.
     /// </summary>
     private static uint MaxCircleIndices => MaxCircleRenderQueueSize * Circle.MaxSegments * 3;
+
+    /// <summary>
+    ///     Cache of circle angles for a given number of segments.
+    /// </summary>
+    private static readonly Dictionary<uint, (float cos, float sin)[]> CircleAngleCache = [];
+
+    /// <summary>
+    ///     Get the cached circle angle values for a given number of segments. Update the cache if it doesn't already exist.
+    /// </summary>
+    /// <param name="segments">Number of circle segments to retrieve the angles for.</param>
+    /// <returns>Get the angle values for the circle.</returns>
+    private static (float cos, float sin)[] GetCircleAngles(uint segments)
+    {
+        if (CircleAngleCache.TryGetValue(segments, out (float cos, float sin)[]? cached))
+            return cached;
+
+        var angles = new (float cos, float sin)[segments + 1];
+        for (uint i = 0; i <= segments; i++)
+        {
+            float angle = 2 * MathF.PI * i / segments;
+            angles[i] = (MathF.Cos(angle), MathF.Sin(angle));
+        }
+
+        CircleAngleCache[segments] = angles;
+        return angles;
+    }
 
     #endregion
 
