@@ -22,12 +22,12 @@ public struct Image : IRenderable, IDisposable
     /// <summary>
     ///     Position of the image on the display from the top-left.
     /// </summary>
-    public MutableVector2D Position;
+    public Vector2D Position;
 
     /// <summary>
     ///     Scale of the image applied to the base sprite.
     /// </summary>
-    public MutableVector2D Scale;
+    public Vector2D Scale;
 
     /// <summary>
     ///     Create a new image using an exisitng sprite referenced by its ID in the <see cref="SpriteRegistry" />.

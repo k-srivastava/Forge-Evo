@@ -70,7 +70,7 @@ public class Vector2DTest
         Vector2D vector = new(1F, -1F);
         Vector2D invalidNormal = new(0F, 5F);
 
-        Assert.Throws<ArgumentException>(() => vector.ReflectTo(invalidNormal));
+        Assert.Throws<DivideByZeroException>(() => vector.ReflectTo(invalidNormal));
     }
 
     [Fact]

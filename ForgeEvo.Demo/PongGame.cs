@@ -7,15 +7,15 @@ namespace ForgeEvo.Demo;
 public class PongGame() : Game(title: "Pong Demo")
 {
     private readonly Color _backgroundColor = Color.Black;
+    private readonly float _ballSpeed = 300;
+
+    private readonly float _paddleSpeed = 400;
+    private Vector2D _ballDirection;
 
     private Image _ballImage;
-    private MutableVector2D _ballDirection;
-    private readonly float _ballSpeed = 300;
 
     private Image _playerPaddleImage1;
     private Image _playerPaddleImage2;
-
-    private readonly float _paddleSpeed = 400;
 
     protected override void Initialize()
     {

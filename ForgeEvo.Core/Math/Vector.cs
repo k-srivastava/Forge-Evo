@@ -4,14 +4,14 @@ using System.Runtime.CompilerServices;
 namespace ForgeEvo.Core.Math;
 
 /// <summary>
-///     Forge's representation of an immutable SIMD 2D vector.
+///     Forge's representation of a SIMD 2D vector.
 /// </summary>
-public readonly struct Vector2D : IEquatable<Vector2D>
+public struct Vector2D : IEquatable<Vector2D>
 {
     /// <summary>
     ///     Internal <see cref="Vector2" /> storage to enable SIMD operations.
     /// </summary>
-    internal readonly Vector2 Vector;
+    private Vector2 _vector;
 
     /// <summary>
     ///     Create a new vector using its components.
@@ -19,24 +19,36 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="x">X coordinate of the vector.</param>
     /// <param name="y">Y coordinate of the vector.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Vector2D(float x, float y) => Vector = new(x, y);
+    public Vector2D(float x, float y) => _vector = new(x, y);
 
     /// <summary>
     ///     Create a new vector using <see cref="Vector2" /> directly.
     /// </summary>
     /// <param name="vector"><see cref="Vector2" /> to convert into a Forge <c>Vector2D</c>.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Vector2D(Vector2 vector) => Vector = vector;
+    public Vector2D(Vector2 vector) => _vector = vector;
 
     /// <summary>
     ///     X component of the 2D vector.
     /// </summary>
-    public float X => Vector.X;
+    public float X
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => _vector.X;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        set => _vector.X = value;
+    }
 
     /// <summary>
     ///     Y component of the 2D vector.
     /// </summary>
-    public float Y => Vector.Y;
+    public float Y
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => _vector.Y;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        set => _vector.Y = value;
+    }
 
     #region Constants
 
@@ -80,7 +92,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="vector">Forge vector to convert.</param>
     /// <returns>Standard <see cref="Vector2" /> with the same components.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static implicit operator Vector2(Vector2D vector) => vector.Vector;
+    public static implicit operator Vector2(Vector2D vector) => vector._vector;
 
     /// <summary>
     ///     Convert a standard <see cref="Vector2" /> into a Forge <c>Vector2D</c>.
@@ -101,7 +113,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="b">Second vector.</param>
     /// <returns>Summed vector.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector2D operator +(Vector2D a, Vector2D b) => new(a.Vector + b.Vector);
+    public static Vector2D operator +(Vector2D a, Vector2D b) => new(a._vector + b._vector);
 
     /// <summary>
     ///     Compute the difference between two vectors.
@@ -110,7 +122,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="b">Second vector.</param>
     /// <returns>Difference vector.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector2D operator -(Vector2D a, Vector2D b) => new(a.Vector - b.Vector);
+    public static Vector2D operator -(Vector2D a, Vector2D b) => new(a._vector - b._vector);
 
     /// <summary>
     ///     Multiply a vector with a scalar.
@@ -119,7 +131,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="scalar">Scalar to multiply the vector by.</param>
     /// <returns>Vector multiplied by the scalar.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector2D operator *(Vector2D vector, float scalar) => new(vector.Vector * scalar);
+    public static Vector2D operator *(Vector2D vector, float scalar) => new(vector._vector * scalar);
 
     /// <summary>
     ///     Multiply a vector with a scalar.
@@ -128,7 +140,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="vector">Vector to multiply.</param>
     /// <returns>Vector multiplied by the scalar.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector2D operator *(float scalar, Vector2D vector) => new(vector.Vector * scalar);
+    public static Vector2D operator *(float scalar, Vector2D vector) => new(vector._vector * scalar);
 
     /// <summary>
     ///     Divide a vector by a scalar.
@@ -140,7 +152,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector2D operator /(Vector2D vector, float scalar) => scalar == 0F
         ? throw new DivideByZeroException("Cannot divide a vector by zero.")
-        : new(vector.Vector / scalar);
+        : new(vector._vector / scalar);
 
     /// <summary>
     ///     Compute the dot product between two vectors.
@@ -149,7 +161,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="b">Second vector.</param>
     /// <returns>Dot product of the two vectors.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float operator *(Vector2D a, Vector2D b) => Vector2.Dot(a.Vector, b.Vector);
+    public static float operator *(Vector2D a, Vector2D b) => Vector2.Dot(a._vector, b._vector);
 
     /// <summary>
     ///     Compute the cross-product of two vectors.
@@ -158,7 +170,8 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="b">Second vector.</param>
     /// <returns>Cross product of the two vectors.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float operator ^(Vector2D a, Vector2D b) => a.Vector.X * b.Vector.Y - a.Vector.Y * b.Vector.X;
+    public static float operator ^(Vector2D a, Vector2D b) =>
+        a._vector.X * b._vector.Y - a._vector.Y * b._vector.X;
 
     /// <summary>
     ///     Negate the vector.
@@ -166,7 +179,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <param name="vector">Vector to negate.</param>
     /// <returns>Negation of the vector.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector2D operator -(Vector2D vector) => new(-vector.Vector);
+    public static Vector2D operator -(Vector2D vector) => new(-vector._vector);
 
     // ReSharper disable CompareOfFloatsByEqualityOperator
     /// <summary>
@@ -193,18 +206,18 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     #region Methods
 
     /// <summary>
-    ///     Compute the length of the vector.
+    /// Compute the length of the vector.
     /// </summary>
     /// <returns>Length, or magnitude of the vector.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Length() => Vector.Length();
+    public readonly float Length() => _vector.Length();
 
     /// <summary>
     ///     Compute the squared length of the vector. Useful in hot-loops due to lack of a square-root operation.
     /// </summary>
     /// <returns>Square of the length, or magnitude of the vector.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float LengthSquared() => Vector.LengthSquared();
+    public readonly float LengthSquared() => _vector.LengthSquared();
 
     /// <summary>
     ///     Compute the normal of the vector, i.e., set its length to 1 while preserving its direction.
@@ -212,393 +225,7 @@ public readonly struct Vector2D : IEquatable<Vector2D>
     /// <returns>Normal of the vector.</returns>
     /// <exception cref="DivideByZeroException">Vectors of zero lengths cannot be normalized.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Vector2D Normal()
-    {
-        float length = Vector.Length();
-        return length == 0F
-            ? throw new DivideByZeroException("Cannot normalize a vector of zero length.")
-            : new(Vector / length);
-    }
-
-    /// <summary>
-    ///     Compute the orthogonal to the given vector.
-    /// </summary>
-    /// <returns>Orthogonal vector.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Vector2D Orthogonal() => new(Vector.Y, -Vector.X);
-
-    /// <summary>
-    ///     Scale a vector to a given length while preserving its direction.
-    /// </summary>
-    /// <param name="scale">New length of the vector.</param>
-    /// <returns>Scaled vector with the given length and the same direction.</returns>
-    /// <exception cref="DivideByZeroException">Vectors of zero lengths cannot be scaled.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Vector2D ScaleTo(float scale)
-    {
-        float length = Vector.Length();
-        return length == 0F
-            ? throw new DivideByZeroException("Cannot scale a vector of zero length.")
-            : new(Vector * scale / length);
-    }
-
-    /// <summary>
-    ///     Reflect the vector along the given normal to its direction.
-    /// </summary>
-    /// <param name="normal">Normal of the reflection.</param>
-    /// <returns>Reflected vector with respect to the normal.</returns>
-    /// <exception cref="ArgumentException">The normal must be normalized.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Vector2D ReflectTo(Vector2D normal)
-    {
-        if (!normal.IsNormalized())
-            throw new ArgumentException("Cannot reflect a vector along a normal of invalid length.");
-
-        float dot = Vector2.Dot(Vector, normal.Vector);
-        return new(Vector - 2f * dot * normal.Vector);
-    }
-
-    /// <summary>
-    ///     Calculate the unsigned angle between one vector and another.
-    /// </summary>
-    /// <param name="to">Vector to which the angle is to be measured.</param>
-    /// <returns>Unsigned angle between the two vectors in radians.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Angle(Vector2D to)
-    {
-        float denominator = Vector.Length() * to.Vector.Length();
-        if (denominator == 0F)
-            return 0F;
-
-        float cosine = Vector2.Dot(Vector, to.Vector) / denominator;
-        float clampedCosine = MathF.Min(1F, MathF.Max(-1F, cosine));
-        return MathF.Acos(clampedCosine);
-    }
-
-    /// <summary>
-    ///     Check whether a vector is normalized or not.
-    /// </summary>
-    /// <param name="tolerance">Tolerance for the floating-point comparison for normality.</param>
-    /// <returns>Whether the vector is normalized.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool IsNormalized(float tolerance = 0.0001F)
-    {
-        float lengthSquared = Vector.LengthSquared();
-        float bound = 2F * tolerance + tolerance * tolerance;
-
-        return MathF.Abs(lengthSquared - 1F) < bound;
-    }
-
-    /// <summary>
-    ///     Calculate the distance between two vectors using a distance-type.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <param name="type">Type of distance to be calculated.</param>
-    /// <returns>Distance between the two vectors.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Distance type must be valid.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Distance(Vector2D a, Vector2D b, Distance type = Math.Distance.Euclidean)
-    {
-        return type switch
-        {
-            Math.Distance.Euclidean => Vector2.Distance(a.Vector, b.Vector),
-            Math.Distance.Manhattan => MathF.Abs(a.Vector.X - b.Vector.X) + MathF.Abs(a.Vector.Y - b.Vector.Y),
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-        };
-    }
-
-    /// <summary>
-    ///     Calculate the square of the distance between two vectors using a distance-type. Most useful for Euclidean distance
-    ///     in hot-loops due to lack of a square-root operation.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <param name="type">Type of distance to be calculated.</param>
-    /// <returns>Square of the distance between the two vectors.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Distance type must be valid.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float DistanceSquared(Vector2D a, Vector2D b, Distance type = Math.Distance.Euclidean)
-    {
-        return type switch
-        {
-            Math.Distance.Euclidean => Vector2.DistanceSquared(a.Vector, b.Vector),
-            Math.Distance.Manhattan => MathF.Pow(
-                MathF.Abs(a.Vector.X - b.Vector.X) + MathF.Abs(a.Vector.Y - b.Vector.Y), 2F
-            ),
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-        };
-    }
-
-    /// <summary>
-    ///     Compute a linear interpolation of a vector with respect to a given weight along both axes.
-    /// </summary>
-    /// <param name="start">Start vector.</param>
-    /// <param name="end">End vector.</param>
-    /// <param name="weight">Weight for the interpolation function.</param>
-    /// <returns>Linearly interpolated vector between the start and end.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector2D LinearInterpolation(Vector2D start, Vector2D end, float weight) =>
-        new(Vector2.Lerp(start.Vector, end.Vector, weight));
-
-    #endregion
-
-    #region Equality / Overrides
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Equals(Vector2D other) => Vector.X.Equals(other.Vector.X) && Vector.Y.Equals(other.Vector.Y);
-
-    public override bool Equals(object? obj) => obj is Vector2D other && Equals(other);
-
-    public override string ToString() => $"Vector2D(X: {Vector.X}, Y: {Vector.Y})";
-
-    public override int GetHashCode() => Vector.GetHashCode();
-
-    #endregion
-}
-
-/// <summary>
-///     Forge's representation of a mutable SIMD 2D vector.
-/// </summary>
-public struct MutableVector2D : IEquatable<MutableVector2D>
-{
-    /// <summary>
-    ///     Internal <see cref="Vector2" /> storage to enable SIMD operations.
-    /// </summary>
-    private Vector2 _vector;
-
-    /// <summary>
-    ///     Create a new vector using its components.
-    /// </summary>
-    /// <param name="x">X coordinate of the vector.</param>
-    /// <param name="y">Y coordinate of the vector.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public MutableVector2D(float x, float y) => _vector = new(x, y);
-
-    /// <summary>
-    ///     Create a new vector using <see cref="Vector2" /> directly.
-    /// </summary>
-    /// <param name="vector"><see cref="Vector2" /> to convert into a Forge <c>MutableVector2D</c>.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public MutableVector2D(Vector2 vector) => _vector = vector;
-
-    /// <summary>
-    ///     X component of the 2D vector.
-    /// </summary>
-    public float X
-    {
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => _vector.X;
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        set => _vector.X = value;
-    }
-
-    /// <summary>
-    ///     Y component of the 2D vector.
-    /// </summary>
-    public float Y
-    {
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => _vector.Y;
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        set => _vector.Y = value;
-    }
-
-    #region Conversions
-
-    /// <summary>
-    ///     Convert Forge <c>MutableVector2D</c> into a standard <see cref="Vector2" />.
-    /// </summary>
-    /// <param name="vector">Forge vector to convert.</param>
-    /// <returns>Standard <see cref="Vector2" /> with the same components.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static implicit operator Vector2(MutableVector2D vector) => vector._vector;
-
-    /// <summary>
-    ///     Convert a standard <see cref="Vector2" /> into a Forge <c>MutableVector2D</c>.
-    /// </summary>
-    /// <param name="vector">Standard vector to convert.</param>
-    /// <returns>Forge <c>MutableVector2D</c> with the same components.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static implicit operator MutableVector2D(Vector2 vector) => new(vector);
-
-    /// <summary>
-    ///     Convert a mutable <c>MutableVector2D</c> into an immutable <c>Vector2D</c>.
-    /// </summary>
-    /// <param name="vector">Mutable vector to convert.</param>
-    /// <returns>Immutable vector with the same components.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static implicit operator Vector2D(MutableVector2D vector) => new(vector._vector);
-
-    /// <summary>
-    ///     Convert an immutable <c>Vector2D</c> into a mutable <c>MutableVector2D</c>.
-    /// </summary>
-    /// <param name="vector">Immutable vector to convert.</param>
-    /// <returns>Mutable vector with the same components.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static implicit operator MutableVector2D(Vector2D vector) => new(vector.X, vector.Y);
-
-    #endregion
-
-    #region Operators
-
-    /// <summary>
-    ///     Compute the sum of two vectors.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Summed vector.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MutableVector2D operator +(MutableVector2D a, MutableVector2D b) => new(a._vector + b._vector);
-
-    /// <summary>
-    ///     Compute the sum of two vectors.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Summed vector.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MutableVector2D operator +(MutableVector2D a, Vector2D b) => new(a._vector + b.Vector);
-
-    /// <summary>
-    ///     Compute the difference between two vectors.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Difference vector.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MutableVector2D operator -(MutableVector2D a, MutableVector2D b) => new(a._vector - b._vector);
-
-    /// <summary>
-    ///     Compute the difference between two vectors.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Difference vector.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MutableVector2D operator -(MutableVector2D a, Vector2D b) => new(a._vector - b.Vector);
-
-    /// <summary>
-    ///     Multiply a vector with a scalar.
-    /// </summary>
-    /// <param name="vector">Vector to multiply.</param>
-    /// <param name="scalar">Scalar to multiply the vector by.</param>
-    /// <returns>Vector multiplied by the scalar.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MutableVector2D operator *(MutableVector2D vector, float scalar) => new(vector._vector * scalar);
-
-    /// <summary>
-    ///     Multiply a vector with a scalar.
-    /// </summary>
-    /// <param name="scalar">Scalar to multiply the vector by.</param>
-    /// <param name="vector">Vector to multiply.</param>
-    /// <returns>Vector multiplied by the scalar.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MutableVector2D operator *(float scalar, MutableVector2D vector) => new(vector._vector * scalar);
-
-    /// <summary>
-    ///     Divide a vector by a scalar.
-    /// </summary>
-    /// <param name="vector">Vector to divide.</param>
-    /// <param name="scalar">Scalar to divide the vector by.</param>
-    /// <returns>Vector divided by the scalar.</returns>
-    /// <exception cref="DivideByZeroException">Vectors cannot be divided by a zero scalar.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MutableVector2D operator /(MutableVector2D vector, float scalar) => scalar == 0F
-        ? throw new DivideByZeroException("Cannot divide a vector by zero.")
-        : new(vector._vector / scalar);
-
-    /// <summary>
-    ///     Compute the dot product between two vectors.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Dot product of the two vectors.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float operator *(MutableVector2D a, MutableVector2D b) => Vector2.Dot(a._vector, b._vector);
-
-    /// <summary>
-    ///     Compute the dot product between two vectors.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Dot product of the two vectors.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float operator *(MutableVector2D a, Vector2D b) => Vector2.Dot(a._vector, b.Vector);
-
-    /// <summary>
-    ///     Compute the cross-product of two vectors.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Cross product of the two vectors.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float operator ^(MutableVector2D a, MutableVector2D b) =>
-        a._vector.X * b._vector.Y - a._vector.Y * b._vector.X;
-
-    /// <summary>
-    ///     Compute the cross-product of two vectors.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Cross product of the two vectors.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float operator ^(MutableVector2D a, Vector2D b) =>
-        a._vector.X * b.Vector.Y - a._vector.Y * b.Vector.X;
-
-    /// <summary>
-    ///     Negate the vector.
-    /// </summary>
-    /// <param name="vector">Vector to negate.</param>
-    /// <returns>Negation of the vector.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MutableVector2D operator -(MutableVector2D vector) => new(-vector._vector);
-
-    // ReSharper disable CompareOfFloatsByEqualityOperator
-    /// <summary>
-    ///     Check whether two vectors are equal. They are equal if they have equal X and Y components.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Whether the two vectors are equal.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool operator ==(MutableVector2D a, MutableVector2D b) => a.X == b.X && a.Y == b.Y;
-    // ReSharper restore CompareOfFloatsByEqualityOperator
-
-    /// <summary>
-    ///     Check whether the two vectors are not equal. They are not equal if they have dissimilar X or Y components.
-    /// </summary>
-    /// <param name="a">First vector.</param>
-    /// <param name="b">Second vector.</param>
-    /// <returns>Whether the two vectors are not equal.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool operator !=(MutableVector2D a, MutableVector2D b) => !(a == b);
-
-    #endregion
-
-    #region Methods
-
-    /// <summary>
-    ///     Compute the length of the vector.
-    /// </summary>
-    /// <returns>Length, or magnitude of the vector.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Length() => _vector.Length();
-
-    /// <summary>
-    ///     Compute the squared length of the vector. Useful in hot-loops due to lack of a square-root operation.
-    /// </summary>
-    /// <returns>Square of the length, or magnitude of the vector.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float LengthSquared() => _vector.LengthSquared();
-
-    /// <summary>
-    ///     Compute the normal of the vector, i.e., set its length to 1 while preserving its direction.
-    /// </summary>
-    /// <returns>Normal of the vector.</returns>
-    /// <exception cref="DivideByZeroException">Vectors of zero lengths cannot be normalized.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public MutableVector2D Normal()
+    public readonly Vector2D Normal()
     {
         float length = _vector.Length();
         return length == 0F
@@ -625,7 +252,7 @@ public struct MutableVector2D : IEquatable<MutableVector2D>
     /// </summary>
     /// <returns>Orthogonal vector.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public MutableVector2D Orthogonal() => new(_vector.Y, -_vector.X);
+    public readonly Vector2D Orthogonal() => new(_vector.Y, -_vector.X);
 
     /// <summary>
     ///     Orthogonalize the vector itself.
@@ -658,7 +285,7 @@ public struct MutableVector2D : IEquatable<MutableVector2D>
     /// <returns>Scaled vector with the given length and the same direction.</returns>
     /// <exception cref="DivideByZeroException">Vectors of zero lengths cannot be scaled.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public MutableVector2D ScaleTo(float scale)
+    public Vector2D ScaleTo(float scale)
     {
         float length = _vector.Length();
         return length == 0F
@@ -677,8 +304,8 @@ public struct MutableVector2D : IEquatable<MutableVector2D>
         if (!normal.IsNormalized())
             throw new DivideByZeroException("Cannot reflect a vector along a normal of invalid length.");
 
-        float dot = Vector2.Dot(_vector, normal.Vector);
-        _vector -= 2f * dot * normal.Vector;
+        float dot = Vector2.Dot(_vector, normal._vector);
+        _vector -= 2f * dot * normal._vector;
     }
 
     /// <summary>
@@ -688,9 +315,9 @@ public struct MutableVector2D : IEquatable<MutableVector2D>
     /// <returns>Reflected vector with respect to the normal.</returns>
     /// <exception cref="ArgumentException">The normal must be normalized.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public MutableVector2D ReflectTo(Vector2D normal) => !normal.IsNormalized()
+    public readonly Vector2D ReflectTo(Vector2D normal) => !normal.IsNormalized()
         ? throw new DivideByZeroException("Cannot reflect a vector along a normal of invalid length.")
-        : new(_vector - 2f * Vector2.Dot(_vector, normal.Vector) * normal.Vector);
+        : new(_vector - 2f * Vector2.Dot(_vector, normal._vector) * normal._vector);
 
     /// <summary>
     ///     Calculate the unsigned angle between one vector and another.
@@ -698,13 +325,13 @@ public struct MutableVector2D : IEquatable<MutableVector2D>
     /// <param name="to">Vector to which the angle is to be measured.</param>
     /// <returns>Unsigned angle between the two vectors in radians.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Angle(Vector2D to)
+    public readonly float Angle(Vector2D to)
     {
-        float denominator = _vector.Length() * to.Vector.Length();
+        float denominator = _vector.Length() * to._vector.Length();
         if (denominator == 0F)
             return 0F;
 
-        float cosine = Vector2.Dot(_vector, to.Vector) / denominator;
+        float cosine = Vector2.Dot(_vector, to._vector) / denominator;
         float clampedCosine = MathF.Min(1F, MathF.Max(-1F, cosine));
         return MathF.Acos(clampedCosine);
     }
@@ -723,16 +350,68 @@ public struct MutableVector2D : IEquatable<MutableVector2D>
         return MathF.Abs(lengthSquared - 1F) < bound;
     }
 
+    /// <summary>
+    ///     Calculate the distance between two vectors using a distance-type.
+    /// </summary>
+    /// <param name="a">First vector.</param>
+    /// <param name="b">Second vector.</param>
+    /// <param name="type">Type of distance to be calculated.</param>
+    /// <returns>Distance between the two vectors.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Distance type must be valid.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static float Distance(Vector2D a, Vector2D b, Distance type = Math.Distance.Euclidean)
+    {
+        return type switch
+        {
+            Math.Distance.Euclidean => Vector2.Distance(a._vector, b._vector),
+            Math.Distance.Manhattan => MathF.Abs(a._vector.X - b._vector.X) + MathF.Abs(a._vector.Y - b._vector.Y),
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+        };
+    }
+
+    /// <summary>
+    ///     Calculate the square of the distance between two vectors using a distance-type. Most useful for Euclidean distance
+    ///     in hot-loops due to lack of a square-root operation.
+    /// </summary>
+    /// <param name="a">First vector.</param>
+    /// <param name="b">Second vector.</param>
+    /// <param name="type">Type of distance to be calculated.</param>
+    /// <returns>Square of the distance between the two vectors.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Distance type must be valid.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static float DistanceSquared(Vector2D a, Vector2D b, Distance type = Math.Distance.Euclidean)
+    {
+        return type switch
+        {
+            Math.Distance.Euclidean => Vector2.DistanceSquared(a._vector, b._vector),
+            Math.Distance.Manhattan => MathF.Pow(
+                MathF.Abs(a._vector.X - b._vector.X) + MathF.Abs(a._vector.Y - b._vector.Y), 2F
+            ),
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+        };
+    }
+
+    /// <summary>
+    ///     Compute a linear interpolation of a vector with respect to a given weight along both axes.
+    /// </summary>
+    /// <param name="start">Start vector.</param>
+    /// <param name="end">End vector.</param>
+    /// <param name="weight">Weight for the interpolation function.</param>
+    /// <returns>Linearly interpolated vector between the start and end.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector2D LinearInterpolation(Vector2D start, Vector2D end, float weight) =>
+        new(Vector2.Lerp(start._vector, end._vector, weight));
+
     #endregion
 
     #region Equality / Overrides
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Equals(MutableVector2D other) => _vector.X.Equals(other._vector.X) && _vector.Y.Equals(other._vector.Y);
+    public bool Equals(Vector2D other) => _vector.X.Equals(other._vector.X) && _vector.Y.Equals(other._vector.Y);
 
-    public override bool Equals(object? obj) => obj is MutableVector2D other && Equals(other);
+    public override bool Equals(object? obj) => obj is Vector2D other && Equals(other);
 
-    public override string ToString() => $"MutableVector2D(X: {_vector.X}, Y: {_vector.Y})";
+    public override string ToString() => $"Vector2D(X: {_vector.X}, Y: {_vector.Y})";
 
     public override int GetHashCode() => HashCode.Combine(_vector.X, _vector.Y);
 

@@ -42,17 +42,17 @@ public static class InputHandler
     ///     Change in position of the mouse pointer from the last frame to the current frame. It is equivalent to
     ///     <c>_mousePosition - _mouseLastPosition</c>.
     /// </summary>
-    private static MutableVector2D _mouseDelta;
+    private static Vector2D _mouseDelta;
 
     /// <summary>
     ///     Position of the mouse pointer in the last frame.
     /// </summary>
-    private static MutableVector2D _mouseLastPosition;
+    private static Vector2D _mouseLastPosition;
 
     /// <summary>
     ///     Position of the mouse pointer in the current frame.
     /// </summary>
-    private static MutableVector2D _mousePosition;
+    private static Vector2D _mousePosition;
 
     /// <summary>
     ///     Event fired when any key is pressed.
