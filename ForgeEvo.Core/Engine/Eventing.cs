@@ -113,6 +113,7 @@ public sealed class Event
     ///     added. Exceptions thrown by individual subscribers are caught and logged without interrupting the execution of
     ///     other subscribers.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Post()
     {
         // ReSharper disable InconsistentlySynchronizedField
@@ -120,20 +121,45 @@ public sealed class Event
         Action[] snapshot = _subscribers;
         // ReSharper restore InconsistentlySynchronizedField
 
-        foreach (Action subscriber in snapshot)
-        {
-            try
-            {
-                subscriber();
-            }
+        // Parallel event posting for independent subscribers.
+        if (snapshot.Length > 4)
+            Parallel.ForEach(
+                snapshot,
+                new()
+                {
+                    MaxDegreeOfParallelism = System.Math.Min(4, Environment.ProcessorCount)
+                },
+                subscriber =>
+                {
+                    try
+                    {
+                        subscriber();
+                    }
 
-            catch (Exception e)
+                    catch (Exception e)
+                    {
+                        Console.WriteLine(
+                            $"[Event: {Name}] Handler '{subscriber.Method.Name}' threw an exception: {e.Message}"
+                        );
+                    }
+                }
+            );
+
+        else
+            foreach (Action subscriber in snapshot)
             {
-                Console.WriteLine(
-                    $"[Event: {Name}] Handler '{subscriber.Method.Name}' threw an exception: {e.Message}"
-                );
+                try
+                {
+                    subscriber();
+                }
+
+                catch (Exception e)
+                {
+                    Console.WriteLine(
+                        $"[Event: {Name}] Handler '{subscriber.Method.Name}' threw an exception: {e.Message}"
+                    );
+                }
             }
-        }
     }
 
     public override string ToString() => $"Event(Name: {Name}, ID: {Id}, Subscriber Count: {Count()})";
