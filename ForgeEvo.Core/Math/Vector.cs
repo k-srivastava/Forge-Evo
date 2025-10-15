@@ -82,6 +82,16 @@ public struct Vector2D : IEquatable<Vector2D>
     /// </summary>
     public static readonly Vector2D Right = new(1F, 0F);
 
+    /// <summary>
+    ///     Default smallest possible vector.
+    /// </summary>
+    public static readonly Vector2D MinValue = new(float.MinValue, float.MinValue);
+
+    /// <summary>
+    ///     Default largest possible vector.
+    /// </summary>
+    public static readonly Vector2D MaxValue = new(float.MaxValue, float.MaxValue);
+
     #endregion
 
     #region Conversions
@@ -206,7 +216,7 @@ public struct Vector2D : IEquatable<Vector2D>
     #region Methods
 
     /// <summary>
-    /// Compute the length of the vector.
+    ///     Compute the length of the vector.
     /// </summary>
     /// <returns>Length, or magnitude of the vector.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
