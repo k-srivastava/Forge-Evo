@@ -316,8 +316,8 @@ public sealed class ShapeRenderer(
             vertexOffset += (ushort)(circle.Segments + 2);
         }
 
-        commandList.UpdateBuffer(_dynamicCircleVertexBuffer, 0, _circleVertices);
-        commandList.UpdateBuffer(_dynamicCircleIndexBuffer, 0, _circleIndices);
+        commandList.UpdateBuffer(_dynamicCircleVertexBuffer, 0, _circleVertices.AsSpan(0, vertexCount));
+        commandList.UpdateBuffer(_dynamicCircleIndexBuffer, 0, _circleIndices.AsSpan(0, indexCount));
 
         Matrix4x4 screenToNdc = CreateTransform(display);
         commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
@@ -370,8 +370,8 @@ public sealed class ShapeRenderer(
             vertexOffset += 4;
         }
 
-        commandList.UpdateBuffer(_dynamicRectangleVertexBuffer, 0, _rectangleVertices);
-        commandList.UpdateBuffer(_dynamicRectangleIndexBuffer, 0, _rectangleIndices);
+        commandList.UpdateBuffer(_dynamicRectangleVertexBuffer, 0, _rectangleVertices.AsSpan(0, vertexCount));
+        commandList.UpdateBuffer(_dynamicRectangleIndexBuffer, 0, _rectangleIndices.AsSpan(0, indexCount));
 
         Matrix4x4 screenToNdc = CreateTransform(display);
         commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
@@ -420,8 +420,8 @@ public sealed class ShapeRenderer(
             vertexOffset += 3;
         }
 
-        commandList.UpdateBuffer(_dynamicTriangleVertexBuffer, 0, _triangleVertices);
-        commandList.UpdateBuffer(_dynamicTriangleIndexBuffer, 0, _triangleIndices);
+        commandList.UpdateBuffer(_dynamicTriangleVertexBuffer, 0, _triangleVertices.AsSpan(0, vertexCount));
+        commandList.UpdateBuffer(_dynamicTriangleIndexBuffer, 0, _triangleIndices.AsSpan(0, indexCount));
 
         Matrix4x4 screenToNdc = CreateTransform(display);
         commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
@@ -758,7 +758,7 @@ public sealed class ImageRenderer(
                 _transformMatrices[transformIndex++] = CreateImageTransform(image.Position, scale, display);
             }
 
-            commandList.UpdateBuffer(transformBuffer, 0, _transformMatrices);
+            commandList.UpdateBuffer(transformBuffer, 0, _transformMatrices.AsSpan(0, transformIndex));
             commandList.DrawIndexed(6, (uint)transformIndex, 0, 0, 0);
         }
 
