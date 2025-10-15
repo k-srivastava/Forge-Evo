@@ -19,23 +19,16 @@ public class ShapeGame() : Game(title: "Shape Demo")
     {
         _circles =
         [
+            new(new(Padding + Radius, Display.Size.Height / 2F), Radius, Color.White, Circle.MinSegments, 5),
+            new(new((Padding + Radius) * 2 + Radius, Display.Size.Height / 2F), Radius, Color.PureRed, 8, 4),
+            new(new((Padding + Radius) * 3 + Radius * 2, Display.Size.Height / 2F), Radius, Color.PureGreen, layer: 3),
             new(
-                new(Padding + Radius, Display.Size.Height / 2F), Radius, Color.White.WithAlpha(100), Circle.MinSegments
-            ),
-            new(
-                new((Padding + Radius) * 2 + Radius, Display.Size.Height / 2F), Radius, Color.PureRed.WithAlpha(100), 8
-            ),
-            new(
-                new((Padding + Radius) * 3 + Radius * 2, Display.Size.Height / 2F), Radius,
-                Color.PureGreen.WithAlpha(100)
-            ),
-            new(
-                new((Padding + Radius) * 4 + Radius * 3, Display.Size.Height / 2F), Radius,
-                Color.PureBlue.WithAlpha(100), Circle.MaxSegments
+                new((Padding + Radius) * 4 + Radius * 3, Display.Size.Height / 2F), Radius, Color.PureBlue,
+                Circle.MaxSegments, 2
             )
         ];
 
-        _rectangle = new(new(25, 25), new(Display.Size.Width - 50, Display.Size.Height - 50),
+        _rectangle = new(new(25, 25), new Vector2D(Display.Size.Width - 50, Display.Size.Height - 50),
             Color.White.WithAlpha(100));
 
         _triangles =
