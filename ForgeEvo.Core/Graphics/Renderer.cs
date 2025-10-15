@@ -514,7 +514,7 @@ public sealed class ShapeRenderer(
                 continue;
 
             var color = rectangle.Color.ToVector4();
-            Vector2D[] corners = rectangle.Corners;
+            Vector2D[] corners = rectangle.Geometry.Corners;
 
             foreach (Vector2D corner in corners)
                 _vertices[vertexCount++] = new(corner, color);
@@ -571,7 +571,7 @@ public sealed class ShapeRenderer(
                 continue;
 
             var color = triangle.Color.ToVector4();
-            Vector2D[] corners = triangle.Corners;
+            Vector2D[] corners = triangle.Geometry.Corners;
 
             foreach (Vector2D corner in corners)
                 _vertices[vertexCount++] = new(corner, color);
