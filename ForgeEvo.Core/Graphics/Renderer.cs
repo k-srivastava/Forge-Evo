@@ -728,38 +728,40 @@ public sealed class ImageRenderer(
 
             if (!_textureGroup.TryGetValue(textureView, out List<Image>? images))
             {
-                images = [];
+                images = new(32);
                 _textureGroup[textureView] = images;
             }
 
             images.Add(image);
         }
 
-        foreach (KeyValuePair<TextureView, List<Image>> kvp in _textureGroup)
+        foreach ((TextureView textureView, List<Image> images) in _textureGroup)
         {
-            TextureView textureView = kvp.Key;
-            List<Image> images = kvp.Value;
-
             ResourceSet resourceSet = _resourceSetCache.GetOrCreate(textureView);
-
             commandList.SetGraphicsResourceSet(0, resourceSet);
 
-            var transformIndex = 0;
-            foreach (Image image in images)
-            {
-                Size2D size = image.Size;
+            Parallel.For(
+                0, images.Count,
+                new()
+                {
+                    MaxDegreeOfParallelism = System.Math.Min(4, Environment.ProcessorCount)
+                },
+                i =>
+                {
+                    Image image = images[i];
+                    Size2D size = image.Size;
 
-                // Compute the scale of the image taking inversions along both axes into account.
-                Vector2D scale = new(
-                    size.Width * (image.Scale.X < 0 ? -1 : 1),
-                    size.Height * (image.Scale.Y < 0 ? -1 : 1)
-                );
+                    Vector2D scale = new(
+                        size.Width * (image.Scale.X < 0 ? -1 : 1),
+                        size.Height * (image.Scale.Y < 0 ? -1 : 1)
+                    );
 
-                _transformMatrices[transformIndex++] = CreateImageTransform(image.Position, scale, display);
-            }
+                    _transformMatrices[i] = CreateImageTransform(image.Position, scale, display);
+                }
+            );
 
-            commandList.UpdateBuffer(transformBuffer, 0, _transformMatrices.AsSpan(0, transformIndex));
-            commandList.DrawIndexed(6, (uint)transformIndex, 0, 0, 0);
+            commandList.UpdateBuffer(transformBuffer, 0, _transformMatrices.AsSpan(0, images.Count));
+            commandList.DrawIndexed(6, (uint)images.Count, 0, 0, 0);
         }
 
         _resourceSetCache.CleanUp();
@@ -793,17 +795,21 @@ public sealed class ImageRenderer(
     /// <param name="scale">Scale of the sprite.</param>
     /// <param name="display">Size of the display to which the sprite is rendered.</param>
     /// <returns>Transform matrix of the sprite used in the fragment shader.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Matrix4x4 CreateImageTransform(Vector2D position, Vector2D scale, Size2D display)
     {
-        Vector2D translation = new(
-            position.X / display.Width * 2 - 1 + scale.X / display.Width,
-            1 - position.Y / display.Height * 2 - scale.Y / display.Height
+        float scaleX = scale.X / display.Width;
+        float scaleY = scale.Y / display.Height;
+
+        float translationX = position.X / display.Width * 2 - 1 + scaleX;
+        float translationY = 1 - position.Y / display.Height * 2 - scaleY;
+
+        return new(
+            scaleX, 0, 0, 0,
+            0, scaleY, 0, 0,
+            0, 0, 1, 0,
+            translationX, translationY, 0, 1
         );
-
-        var scaleMatrix = Matrix4x4.CreateScale(scale.X / display.Width, scale.Y / display.Height, 1);
-        var translationMatrix = Matrix4x4.CreateTranslation(translation.X, translation.Y, 0);
-
-        return scaleMatrix * translationMatrix;
     }
 
     #region Nested type: Vertex
