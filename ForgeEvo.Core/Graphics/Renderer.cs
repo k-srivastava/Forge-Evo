@@ -172,6 +172,11 @@ public sealed class ShapeRenderer(
     DeviceBuffer transformBuffer
 ) : IRenderer<IShape, ShapeRenderer>
 {
+    /// <summary>
+    ///     Reusable resource set for shape rendering to avoid allocation per frame.
+    /// </summary>
+    private ResourceSet? _resourceSet;
+
     #region IRenderer<IShape,ShapeRenderer> Members
 
     public static uint MaxRenderQueueSize =>
@@ -222,9 +227,22 @@ public sealed class ShapeRenderer(
 
     public void Render(CommandList commandList, Size2D display)
     {
-        RenderCircles(commandList, display);
-        RenderRectangles(commandList, display);
-        RenderTriangles(commandList, display);
+        bool hasShapes = _circleRenderQueue.Count > 0 || _rectangleRenderQueue.Count > 0 ||
+                         _triangleRenderQueue.Count > 0;
+        if (!hasShapes)
+            return;
+
+        commandList.SetPipeline(pipeline);
+
+        Matrix4x4 screenToNdc = CreateTransform(display);
+        commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
+
+        _resourceSet ??= device.ResourceFactory.CreateResourceSet(new(resourceLayout, transformBuffer));
+        commandList.SetGraphicsResourceSet(0, _resourceSet);
+
+        RenderCircles(commandList);
+        RenderRectangles(commandList);
+        RenderTriangles(commandList);
     }
 
     public void Enqueue(IShape item)
@@ -267,6 +285,8 @@ public sealed class ShapeRenderer(
         _dynamicTriangleIndexBuffer.Dispose();
 
         transformBuffer.Dispose();
+
+        _resourceSet?.Dispose();
     }
 
     #endregion
@@ -275,13 +295,10 @@ public sealed class ShapeRenderer(
     ///     Render all the circles in the render queue.
     /// </summary>
     /// <param name="commandList">Command list to follow during the rendering.</param>
-    /// <param name="display">Size of the display.</param>
-    private void RenderCircles(CommandList commandList, Size2D display)
+    private void RenderCircles(CommandList commandList)
     {
         if (_circleRenderQueue.Count == 0)
             return;
-
-        commandList.SetPipeline(pipeline);
 
         var vertexCount = 0;
         var indexCount = 0;
@@ -319,17 +336,9 @@ public sealed class ShapeRenderer(
         commandList.UpdateBuffer(_dynamicCircleVertexBuffer, 0, _circleVertices.AsSpan(0, vertexCount));
         commandList.UpdateBuffer(_dynamicCircleIndexBuffer, 0, _circleIndices.AsSpan(0, indexCount));
 
-        Matrix4x4 screenToNdc = CreateTransform(display);
-        commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
-
         commandList.SetVertexBuffer(0, _dynamicCircleVertexBuffer);
         commandList.SetIndexBuffer(_dynamicCircleIndexBuffer, IndexFormat.UInt16);
 
-        using ResourceSet resourceSet = device.ResourceFactory.CreateResourceSet(new(
-            resourceLayout, transformBuffer
-        ));
-
-        commandList.SetGraphicsResourceSet(0, resourceSet);
         commandList.DrawIndexed((uint)indexCount, 1, 0, 0, 0);
     }
 
@@ -337,13 +346,10 @@ public sealed class ShapeRenderer(
     ///     Render all the rectangles in the render queue.
     /// </summary>
     /// <param name="commandList">Command list to follow during the rendering.</param>
-    /// <param name="display">Size of the display.</param>
-    private void RenderRectangles(CommandList commandList, Size2D display)
+    private void RenderRectangles(CommandList commandList)
     {
         if (_rectangleRenderQueue.Count == 0)
             return;
-
-        commandList.SetPipeline(pipeline);
 
         var vertexCount = 0;
         var indexCount = 0;
@@ -373,17 +379,9 @@ public sealed class ShapeRenderer(
         commandList.UpdateBuffer(_dynamicRectangleVertexBuffer, 0, _rectangleVertices.AsSpan(0, vertexCount));
         commandList.UpdateBuffer(_dynamicRectangleIndexBuffer, 0, _rectangleIndices.AsSpan(0, indexCount));
 
-        Matrix4x4 screenToNdc = CreateTransform(display);
-        commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
-
         commandList.SetVertexBuffer(0, _dynamicRectangleVertexBuffer);
         commandList.SetIndexBuffer(_dynamicRectangleIndexBuffer, IndexFormat.UInt16);
 
-        using ResourceSet resourceSet = device.ResourceFactory.CreateResourceSet(new(
-            resourceLayout, transformBuffer
-        ));
-
-        commandList.SetGraphicsResourceSet(0, resourceSet);
         commandList.DrawIndexed((uint)indexCount, 1, 0, 0, 0);
     }
 
@@ -391,13 +389,10 @@ public sealed class ShapeRenderer(
     ///     Render all the triangles in the render queue.
     /// </summary>
     /// <param name="commandList">Command list to follow during the rendering.</param>
-    /// <param name="display">Size of the display.</param>
-    private void RenderTriangles(CommandList commandList, Size2D display)
+    private void RenderTriangles(CommandList commandList)
     {
         if (_triangleRenderQueue.Count == 0)
             return;
-
-        commandList.SetPipeline(pipeline);
 
         var vertexCount = 0;
         var indexCount = 0;
@@ -423,17 +418,9 @@ public sealed class ShapeRenderer(
         commandList.UpdateBuffer(_dynamicTriangleVertexBuffer, 0, _triangleVertices.AsSpan(0, vertexCount));
         commandList.UpdateBuffer(_dynamicTriangleIndexBuffer, 0, _triangleIndices.AsSpan(0, indexCount));
 
-        Matrix4x4 screenToNdc = CreateTransform(display);
-        commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
-
         commandList.SetVertexBuffer(0, _dynamicTriangleVertexBuffer);
         commandList.SetIndexBuffer(_dynamicTriangleIndexBuffer, IndexFormat.UInt16);
 
-        using ResourceSet resourceSet = device.ResourceFactory.CreateResourceSet(new(
-            resourceLayout, transformBuffer
-        ));
-
-        commandList.SetGraphicsResourceSet(0, resourceSet);
         commandList.DrawIndexed((uint)indexCount, 1, 0, 0, 0);
     }
 
