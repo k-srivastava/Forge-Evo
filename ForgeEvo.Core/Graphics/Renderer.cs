@@ -609,6 +609,11 @@ public sealed class ImageRenderer(
     private readonly ResourceSetCache _resourceSetCache = new(device, sampler, resourceLayout, transformBuffer);
 
     /// <summary>
+    ///     Cache of images for each texture view.
+    /// </summary>
+    private readonly Dictionary<TextureView, List<Image>> _textureGroup = [];
+
+    /// <summary>
     ///     Transform matrices for each texture view.
     /// </summary>
     private readonly Matrix4x4[] _transformMatrices = new Matrix4x4[MaxRenderQueueSize];
@@ -704,18 +709,34 @@ public sealed class ImageRenderer(
         commandList.SetVertexBuffer(0, vertexBuffer);
         commandList.SetIndexBuffer(indexBuffer, IndexFormat.UInt16);
 
-        List<IGrouping<TextureView, Image>> imagesByTexture =
-            _renderQueue.GroupBy(image => image.Sprite.TextureView).ToList();
+        foreach (List<Image> list in _textureGroup.Values)
+            list.Clear();
 
-        foreach (IGrouping<TextureView, Image> group in imagesByTexture)
+        while (_renderQueue.Count > 0)
         {
-            TextureView textureView = group.Key;
+            Image image = _renderQueue.Dequeue();
+            TextureView textureView = image.Sprite.TextureView;
+
+            if (!_textureGroup.TryGetValue(textureView, out List<Image>? images))
+            {
+                images = [];
+                _textureGroup[textureView] = images;
+            }
+
+            images.Add(image);
+        }
+
+        foreach (KeyValuePair<TextureView, List<Image>> kvp in _textureGroup)
+        {
+            TextureView textureView = kvp.Key;
+            List<Image> images = kvp.Value;
+
             ResourceSet resourceSet = _resourceSetCache.GetOrCreate(textureView);
 
             commandList.SetGraphicsResourceSet(0, resourceSet);
 
             var transformIndex = 0;
-            foreach (Image image in group)
+            foreach (Image image in images)
             {
                 Size2D size = image.Size;
 
@@ -732,7 +753,6 @@ public sealed class ImageRenderer(
             commandList.DrawIndexed(6, (uint)transformIndex, 0, 0, 0);
         }
 
-        _renderQueue.Clear();
         _resourceSetCache.CleanUp();
     }
 
