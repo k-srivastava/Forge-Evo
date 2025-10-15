@@ -201,6 +201,11 @@ public sealed class ShapeRenderer(
     private readonly ushort[] _indices = new ushort[MaxTotalIndices];
 
     /// <summary>
+    ///     List of all shapes to be rendered sorted by their layers.
+    /// </summary>
+    private readonly List<IShape> _sortedShapes = new((int)MaxRenderQueueSize);
+
+    /// <summary>
     ///     Vertices of all the shapes to be rendered.
     /// </summary>
     private readonly Vertex[] _vertices = new Vertex[MaxTotalVertices];
@@ -302,13 +307,40 @@ public sealed class ShapeRenderer(
         _resourceSet ??= device.ResourceFactory.CreateResourceSet(new(resourceLayout, transformBuffer));
         commandList.SetGraphicsResourceSet(0, _resourceSet);
 
+        _sortedShapes.Clear();
+
+        while (_circleRenderQueue.Count > 0)
+            _sortedShapes.Add(_circleRenderQueue.Dequeue());
+
+        while (_rectangleRenderQueue.Count > 0)
+            _sortedShapes.Add(_rectangleRenderQueue.Dequeue());
+
+        while (_triangleRenderQueue.Count > 0)
+            _sortedShapes.Add(_triangleRenderQueue.Dequeue());
+
+        _sortedShapes.Sort((a, b) => a.Layer.CompareTo(b.Layer));
+
         var vertexCount = 0;
         var indexCount = 0;
         ushort vertexOffset = 0;
 
-        RenderCircles(ref vertexCount, ref indexCount, ref vertexOffset, display);
-        RenderRectangles(ref vertexCount, ref indexCount, ref vertexOffset, display);
-        RenderTriangles(ref vertexCount, ref indexCount, ref vertexOffset, display);
+        foreach (IShape shape in _sortedShapes)
+        {
+            switch (shape)
+            {
+                case Circle circle:
+                    RenderCircle(circle, ref vertexCount, ref indexCount, ref vertexOffset, display);
+                    break;
+
+                case Rectangle rectangle:
+                    RenderRectangle(rectangle, ref vertexCount, ref indexCount, ref vertexOffset, display);
+                    break;
+
+                case Triangle triangle:
+                    RenderTriangle(triangle, ref vertexCount, ref indexCount, ref vertexOffset, display);
+                    break;
+            }
+        }
 
         if (indexCount > 0)
         {
@@ -434,44 +466,44 @@ public sealed class ShapeRenderer(
 
 
     /// <summary>
-    ///     Render all the circles in the render queue.
+    ///     Render a circle.
     /// </summary>
+    /// <param name="circle">Circle to render.</param>
     /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
     /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
     /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
     /// <param name="display">Size of the display to which the circle is rendered.</param>
-    private void RenderCircles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void RenderCircle(
+        Circle circle, ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display
+    )
     {
-        while (_circleRenderQueue.Count > 0)
+        if (!circle.IsVisible(display))
+            return;
+
+        var color = circle.Color.ToVector4();
+        _vertices[vertexCount++] = new(circle.Center, color);
+
+        (float cos, float sin)[] angles = GetCircleAngles(circle.Segments);
+        for (uint i = 0; i <= circle.Segments; i++)
         {
-            Circle circle = _circleRenderQueue.Dequeue();
-            if (!circle.IsVisible(display))
-                continue;
-
-            var color = circle.Color.ToVector4();
-            _vertices[vertexCount++] = new(circle.Center, color);
-
-            (float cos, float sin)[] angles = GetCircleAngles(circle.Segments);
-            for (uint i = 0; i <= circle.Segments; i++)
-            {
-                _vertices[vertexCount++] = new(
-                    new(
-                        circle.Center.X + angles[i].cos * circle.Radius,
-                        circle.Center.Y + angles[i].sin * circle.Radius
-                    ),
-                    color
-                );
-            }
-
-            for (ushort i = 1; i <= circle.Segments; i++)
-            {
-                _indices[indexCount++] = vertexOffset;
-                _indices[indexCount++] = (ushort)(vertexOffset + i);
-                _indices[indexCount++] = (ushort)(vertexOffset + i + 1);
-            }
-
-            vertexOffset += (ushort)(circle.Segments + 2);
+            _vertices[vertexCount++] = new(
+                new(
+                    circle.Center.X + angles[i].cos * circle.Radius,
+                    circle.Center.Y + angles[i].sin * circle.Radius
+                ),
+                color
+            );
         }
+
+        for (ushort i = 1; i <= circle.Segments; i++)
+        {
+            _indices[indexCount++] = vertexOffset;
+            _indices[indexCount++] = (ushort)(vertexOffset + i);
+            _indices[indexCount++] = (ushort)(vertexOffset + i + 1);
+        }
+
+        vertexOffset += (ushort)(circle.Segments + 2);
     }
 
     #endregion
@@ -499,36 +531,36 @@ public sealed class ShapeRenderer(
     private static uint MaxRectangleIndices => MaxRectangleRenderQueueSize * 6;
 
     /// <summary>
-    ///     Render all the rectangles in the render queue.
+    ///     Render a rectangle.
     /// </summary>
+    /// <param name="rectangle">Rectangle to render.</param>
     /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
     /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
     /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
     /// <param name="display">Size of the display to which the rectangle is rendered.</param>
-    private void RenderRectangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void RenderRectangle(
+        Rectangle rectangle, ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display
+    )
     {
-        while (_rectangleRenderQueue.Count > 0)
-        {
-            Rectangle rectangle = _rectangleRenderQueue.Dequeue();
-            if (!rectangle.IsVisible(display))
-                continue;
+        if (!rectangle.IsVisible(display))
+            return;
 
-            var color = rectangle.Color.ToVector4();
-            Vector2D[] corners = rectangle.Geometry.Corners;
+        var color = rectangle.Color.ToVector4();
+        Vector2D[] corners = rectangle.Geometry.Corners;
 
-            foreach (Vector2D corner in corners)
-                _vertices[vertexCount++] = new(corner, color);
+        foreach (Vector2D corner in corners)
+            _vertices[vertexCount++] = new(corner, color);
 
-            _indices[indexCount++] = vertexOffset;
-            _indices[indexCount++] = (ushort)(vertexOffset + 1);
-            _indices[indexCount++] = (ushort)(vertexOffset + 2);
+        _indices[indexCount++] = vertexOffset;
+        _indices[indexCount++] = (ushort)(vertexOffset + 1);
+        _indices[indexCount++] = (ushort)(vertexOffset + 2);
 
-            _indices[indexCount++] = vertexOffset;
-            _indices[indexCount++] = (ushort)(vertexOffset + 2);
-            _indices[indexCount++] = (ushort)(vertexOffset + 3);
+        _indices[indexCount++] = vertexOffset;
+        _indices[indexCount++] = (ushort)(vertexOffset + 2);
+        _indices[indexCount++] = (ushort)(vertexOffset + 3);
 
-            vertexOffset += 4;
-        }
+        vertexOffset += 4;
     }
 
     #endregion
@@ -556,32 +588,32 @@ public sealed class ShapeRenderer(
     private static uint MaxTriangleIndices => MaxTriangleRenderQueueSize * 3;
 
     /// <summary>
-    ///     Render all the triangles in the render queue.
+    ///     Render a triangle.
     /// </summary>
+    /// <param name="triangle">Triangle to render.</param>
     /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
     /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
     /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
     /// <param name="display">Size of the display to which the triangle is rendered.</param>
-    private void RenderTriangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void RenderTriangle(
+        Triangle triangle, ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display
+    )
     {
-        while (_triangleRenderQueue.Count > 0)
-        {
-            Triangle triangle = _triangleRenderQueue.Dequeue();
-            if (!triangle.IsVisible(display))
-                continue;
+        if (!triangle.IsVisible(display))
+            return;
 
-            var color = triangle.Color.ToVector4();
-            Vector2D[] corners = triangle.Geometry.Corners;
+        var color = triangle.Color.ToVector4();
+        Vector2D[] corners = triangle.Geometry.Corners;
 
-            foreach (Vector2D corner in corners)
-                _vertices[vertexCount++] = new(corner, color);
+        foreach (Vector2D corner in corners)
+            _vertices[vertexCount++] = new(corner, color);
 
-            _indices[indexCount++] = vertexOffset;
-            _indices[indexCount++] = (ushort)(vertexOffset + 1);
-            _indices[indexCount++] = (ushort)(vertexOffset + 2);
+        _indices[indexCount++] = vertexOffset;
+        _indices[indexCount++] = (ushort)(vertexOffset + 1);
+        _indices[indexCount++] = (ushort)(vertexOffset + 2);
 
-            vertexOffset += 3;
-        }
+        vertexOffset += 3;
     }
 
     #endregion
