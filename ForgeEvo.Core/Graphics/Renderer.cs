@@ -165,6 +165,13 @@ public sealed class MasterRenderer : IRenderer
     }
 }
 
+/// <summary>
+///     Shape renderer that renders <see cref="IShape" />s.
+/// </summary>
+/// <param name="device">Graphics device of the renderer's parent.</param>
+/// <param name="pipeline">Render pipeline to be followed.</param>
+/// <param name="resourceLayout">Resource layout of the <c>pipeline</c>.</param>
+/// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
 public sealed class ShapeRenderer(
     GraphicsDevice device,
     Pipeline pipeline,
@@ -358,100 +365,6 @@ public sealed class ShapeRenderer(
     #endregion
 
     /// <summary>
-    ///     Render all the circles in the render queue.
-    /// </summary>
-    /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
-    /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
-    /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
-    private void RenderCircles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
-    {
-        while (_circleRenderQueue.Count > 0)
-        {
-            Circle circle = _circleRenderQueue.Dequeue();
-
-            var color = circle.Color.ToVector4();
-            _vertices[vertexCount++] = new(circle.Center, color);
-
-            (float cos, float sin)[] angles = GetCircleAngles(circle.Segments);
-            for (uint i = 0; i <= circle.Segments; i++)
-            {
-                _vertices[vertexCount++] = new(
-                    new(
-                        circle.Center.X + angles[i].cos * circle.Radius,
-                        circle.Center.Y + angles[i].sin * circle.Radius
-                    ),
-                    color
-                );
-            }
-
-            for (ushort i = 1; i <= circle.Segments; i++)
-            {
-                _indices[indexCount++] = vertexOffset;
-                _indices[indexCount++] = (ushort)(vertexOffset + i);
-                _indices[indexCount++] = (ushort)(vertexOffset + i + 1);
-            }
-
-            vertexOffset += (ushort)(circle.Segments + 2);
-        }
-    }
-
-    /// <summary>
-    ///     Render all the rectangles in the render queue.
-    /// </summary>
-    /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
-    /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
-    /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
-    private void RenderRectangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
-    {
-        while (_rectangleRenderQueue.Count > 0)
-        {
-            Rectangle rectangle = _rectangleRenderQueue.Dequeue();
-
-            var color = rectangle.Color.ToVector4();
-            Vector2D[] corners = rectangle.Corners;
-
-            foreach (Vector2D corner in corners)
-                _vertices[vertexCount++] = new(corner, color);
-
-            _indices[indexCount++] = vertexOffset;
-            _indices[indexCount++] = (ushort)(vertexOffset + 1);
-            _indices[indexCount++] = (ushort)(vertexOffset + 2);
-
-            _indices[indexCount++] = vertexOffset;
-            _indices[indexCount++] = (ushort)(vertexOffset + 2);
-            _indices[indexCount++] = (ushort)(vertexOffset + 3);
-
-            vertexOffset += 4;
-        }
-    }
-
-    /// <summary>
-    ///     Render all the triangles in the render queue.
-    /// </summary>
-    /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
-    /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
-    /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
-    private void RenderTriangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
-    {
-        while (_triangleRenderQueue.Count > 0)
-        {
-            Triangle triangle = _triangleRenderQueue.Dequeue();
-
-            var color = triangle.Color.ToVector4();
-            Vector2D[] corners = triangle.Corners;
-
-            foreach (Vector2D corner in corners)
-                _vertices[vertexCount++] = new(corner, color);
-
-            _indices[indexCount++] = vertexOffset;
-            _indices[indexCount++] = (ushort)(vertexOffset + 1);
-            _indices[indexCount++] = (ushort)(vertexOffset + 2);
-
-            vertexOffset += 3;
-        }
-    }
-
-    /// <summary>
     ///     Calculate the transform matrix for a given <see cref="IShape" />.
     /// </summary>
     /// <param name="display">Size of the display to which the shape is rendered.</param>
@@ -519,6 +432,45 @@ public sealed class ShapeRenderer(
         return angles;
     }
 
+
+    /// <summary>
+    ///     Render all the circles in the render queue.
+    /// </summary>
+    /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
+    /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
+    /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
+    private void RenderCircles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
+    {
+        while (_circleRenderQueue.Count > 0)
+        {
+            Circle circle = _circleRenderQueue.Dequeue();
+
+            var color = circle.Color.ToVector4();
+            _vertices[vertexCount++] = new(circle.Center, color);
+
+            (float cos, float sin)[] angles = GetCircleAngles(circle.Segments);
+            for (uint i = 0; i <= circle.Segments; i++)
+            {
+                _vertices[vertexCount++] = new(
+                    new(
+                        circle.Center.X + angles[i].cos * circle.Radius,
+                        circle.Center.Y + angles[i].sin * circle.Radius
+                    ),
+                    color
+                );
+            }
+
+            for (ushort i = 1; i <= circle.Segments; i++)
+            {
+                _indices[indexCount++] = vertexOffset;
+                _indices[indexCount++] = (ushort)(vertexOffset + i);
+                _indices[indexCount++] = (ushort)(vertexOffset + i + 1);
+            }
+
+            vertexOffset += (ushort)(circle.Segments + 2);
+        }
+    }
+
     #endregion
 
     #region Rectangle Pipeline
@@ -543,6 +495,36 @@ public sealed class ShapeRenderer(
     /// </summary>
     private static uint MaxRectangleIndices => MaxRectangleRenderQueueSize * 6;
 
+    /// <summary>
+    ///     Render all the rectangles in the render queue.
+    /// </summary>
+    /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
+    /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
+    /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
+    private void RenderRectangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
+    {
+        while (_rectangleRenderQueue.Count > 0)
+        {
+            Rectangle rectangle = _rectangleRenderQueue.Dequeue();
+
+            var color = rectangle.Color.ToVector4();
+            Vector2D[] corners = rectangle.Corners;
+
+            foreach (Vector2D corner in corners)
+                _vertices[vertexCount++] = new(corner, color);
+
+            _indices[indexCount++] = vertexOffset;
+            _indices[indexCount++] = (ushort)(vertexOffset + 1);
+            _indices[indexCount++] = (ushort)(vertexOffset + 2);
+
+            _indices[indexCount++] = vertexOffset;
+            _indices[indexCount++] = (ushort)(vertexOffset + 2);
+            _indices[indexCount++] = (ushort)(vertexOffset + 3);
+
+            vertexOffset += 4;
+        }
+    }
+
     #endregion
 
     #region Triangle Pipeline
@@ -566,6 +548,32 @@ public sealed class ShapeRenderer(
     ///     Maximum triangle indices corresponding to the vertices that can be rendered at once.
     /// </summary>
     private static uint MaxTriangleIndices => MaxTriangleRenderQueueSize * 3;
+
+    /// <summary>
+    ///     Render all the triangles in the render queue.
+    /// </summary>
+    /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
+    /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
+    /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
+    private void RenderTriangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
+    {
+        while (_triangleRenderQueue.Count > 0)
+        {
+            Triangle triangle = _triangleRenderQueue.Dequeue();
+
+            var color = triangle.Color.ToVector4();
+            Vector2D[] corners = triangle.Corners;
+
+            foreach (Vector2D corner in corners)
+                _vertices[vertexCount++] = new(corner, color);
+
+            _indices[indexCount++] = vertexOffset;
+            _indices[indexCount++] = (ushort)(vertexOffset + 1);
+            _indices[indexCount++] = (ushort)(vertexOffset + 2);
+
+            vertexOffset += 3;
+        }
+    }
 
     #endregion
 }
