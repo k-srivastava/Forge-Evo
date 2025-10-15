@@ -1,4 +1,5 @@
-﻿using ForgeEvo.Core.Engine;
+﻿using System.Runtime.CompilerServices;
+using ForgeEvo.Core.Engine;
 using ForgeEvo.Core.Math;
 
 namespace ForgeEvo.Core.Graphics;
@@ -424,4 +425,43 @@ public struct Triangle : IShape
         if (!Display.Instance.Renderer.TryEnqueue(this))
             throw new InvalidOperationException("Master renderer does not have a triangle renderer.");
     }
+}
+
+/// <summary>
+///     Extension methods for <see cref="IShape" /> used in a rendering context by the <see cref="ShapeRenderer" />.
+/// </summary>
+public static class ShapeRenderingExtensions
+{
+    /// <summary>
+    ///     Check whether the circle is visible within the bounds of the display.
+    /// </summary>
+    /// <param name="circle">Circle to check for visibility.</param>
+    /// <param name="display">Size of the display.</param>
+    /// <returns><c>true</c> if the circle is visible; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsVisible(this Circle circle, Size2D display) =>
+        circle.Center.X + circle.Radius >= 0 && circle.Center.X - circle.Radius <= display.Width &&
+        circle.Center.Y + circle.Radius >= 0 && circle.Center.Y - circle.Radius <= display.Height;
+
+    /// <summary>
+    ///     Check whether the rectangle is visible within the bounds of the display.
+    /// </summary>
+    /// <param name="rectangle">Rectangle to check for visibility.</param>
+    /// <param name="display">Size of the display.</param>
+    /// <returns><c>true</c> if the rectangle is visible; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsVisible(this Rectangle rectangle, Size2D display) =>
+        rectangle.TopLeft.X >= 0 && rectangle.TopLeft.X + rectangle.Size.Width <= display.Width &&
+        rectangle.TopLeft.Y >= 0 && rectangle.TopLeft.Y + rectangle.Size.Height <= display.Height;
+
+    /// <summary>
+    ///     Check whether the triangle is visible within the bounds of the display.
+    /// </summary>
+    /// <param name="triangle">Triangle to check for visibility.</param>
+    /// <param name="display">Size of the display.</param>
+    /// <returns><c>true</c> if the triangle is visible; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsVisible(this Triangle triangle, Size2D display) =>
+        triangle.BoundingBox.min.X >= 0 && triangle.BoundingBox.max.X <= display.Width &&
+        triangle.BoundingBox.min.Y >= 0 && triangle.BoundingBox.max.Y <= display.Height;
 }

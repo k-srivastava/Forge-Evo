@@ -306,9 +306,9 @@ public sealed class ShapeRenderer(
         var indexCount = 0;
         ushort vertexOffset = 0;
 
-        RenderCircles(ref vertexCount, ref indexCount, ref vertexOffset);
-        RenderRectangles(ref vertexCount, ref indexCount, ref vertexOffset);
-        RenderTriangles(ref vertexCount, ref indexCount, ref vertexOffset);
+        RenderCircles(ref vertexCount, ref indexCount, ref vertexOffset, display);
+        RenderRectangles(ref vertexCount, ref indexCount, ref vertexOffset, display);
+        RenderTriangles(ref vertexCount, ref indexCount, ref vertexOffset, display);
 
         if (indexCount > 0)
         {
@@ -439,11 +439,14 @@ public sealed class ShapeRenderer(
     /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
     /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
     /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
-    private void RenderCircles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
+    /// <param name="display">Size of the display to which the circle is rendered.</param>
+    private void RenderCircles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display)
     {
         while (_circleRenderQueue.Count > 0)
         {
             Circle circle = _circleRenderQueue.Dequeue();
+            if (!circle.IsVisible(display))
+                continue;
 
             var color = circle.Color.ToVector4();
             _vertices[vertexCount++] = new(circle.Center, color);
@@ -501,11 +504,14 @@ public sealed class ShapeRenderer(
     /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
     /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
     /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
-    private void RenderRectangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
+    /// <param name="display">Size of the display to which the rectangle is rendered.</param>
+    private void RenderRectangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display)
     {
         while (_rectangleRenderQueue.Count > 0)
         {
             Rectangle rectangle = _rectangleRenderQueue.Dequeue();
+            if (!rectangle.IsVisible(display))
+                continue;
 
             var color = rectangle.Color.ToVector4();
             Vector2D[] corners = rectangle.Corners;
@@ -555,11 +561,14 @@ public sealed class ShapeRenderer(
     /// <param name="vertexCount">Current vertex count in the <c>_vertices</c> array.</param>
     /// <param name="indexCount">Current index count in the <c>_indices</c> array.</param>
     /// <param name="vertexOffset">Current vertex offset for the <c>_indices</c> array.</param>
-    private void RenderTriangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset)
+    /// <param name="display">Size of the display to which the triangle is rendered.</param>
+    private void RenderTriangles(ref int vertexCount, ref int indexCount, ref ushort vertexOffset, Size2D display)
     {
         while (_triangleRenderQueue.Count > 0)
         {
             Triangle triangle = _triangleRenderQueue.Dequeue();
+            if (!triangle.IsVisible(display))
+                continue;
 
             var color = triangle.Color.ToVector4();
             Vector2D[] corners = triangle.Corners;
