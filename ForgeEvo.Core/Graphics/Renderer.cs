@@ -97,7 +97,7 @@ public sealed class MasterRenderer : IRenderer
     ///     Create a new primary renderer with the given renderers.
     /// </summary>
     /// <param name="renderers">List of all child renderers.</param>
-    public MasterRenderer(params IRenderer[] renderers)
+    private MasterRenderer(params IRenderer[] renderers)
     {
         _renderers = renderers;
 
@@ -246,7 +246,7 @@ public sealed class ShapeRenderer : IRenderer<IShape, ShapeRenderer>
     /// <param name="pipeline">Render pipeline to be followed.</param>
     /// <param name="resourceLayout">Resource layout of the <c>pipeline</c>.</param>
     /// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
-    public ShapeRenderer(
+    private ShapeRenderer(
         GraphicsDevice device, Pipeline pipeline, ResourceLayout resourceLayout, DeviceBuffer transformBuffer
     )
     {
@@ -708,7 +708,7 @@ public sealed class ImageRenderer : IRenderer<Image, ImageRenderer>
     /// <param name="vertexBuffer">Vertex object buffer to hold vertex positions.</param>
     /// <param name="indexBuffer">Index object buffer to hold vertex order.</param>
     /// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
-    public ImageRenderer(
+    private ImageRenderer(
         GraphicsDevice device, Pipeline pipeline, ResourceLayout resourceLayout, Sampler sampler,
         DeviceBuffer vertexBuffer, DeviceBuffer indexBuffer, DeviceBuffer transformBuffer
     )
