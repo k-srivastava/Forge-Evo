@@ -1,5 +1,5 @@
 ﻿using ForgeEvo.Core.Engine;
 using ForgeEvo.Demo;
 
-Game demo = new ShapeGame();
+Game demo = new SpriteGame();
 demo.Run();

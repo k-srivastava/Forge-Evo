@@ -6,19 +6,19 @@ namespace ForgeEvo.Demo;
 
 internal class SpriteGame() : Game(title: "Image Demo")
 {
-    private readonly Color _background = new(100, 149, 237);
     private const float MovementSpeed = 200F;
     private const float ScaleSpeed = 2F;
+    private readonly Color _background = new(100, 149, 237);
 
     private Image _flowerImage;
     private Image _staticImage;
 
     protected override void Initialize()
     {
-        var spriteSourcePath = "Assets/Images/flower.png";
+        const string spriteSourcePath = "Assets/Images/flower.png";
 
         Sprite flowerSprite = new(spriteSourcePath);
-        _flowerImage = new(flowerSprite, Vector2D.Zero, new(0.2F, 0.2F));
+        _flowerImage = new(flowerSprite, Vector2D.Zero, new(0.2F, 0.2F), 2);
         _staticImage = new(flowerSprite, new(100, 100), new(0.2F, 0.2F));
     }
 
@@ -29,6 +29,9 @@ internal class SpriteGame() : Game(title: "Image Demo")
             Console.WriteLine("Escape pressed, quitting...");
             Environment.Exit(0);
         }
+
+        if (InputHandler.IsKeyPressed(Key.Space))
+            _flowerImage.Layer = _flowerImage.Layer == 1U ? 2U : 1U;
 
         ResolveMovement(deltaTime);
         ResolveImageBounds();
