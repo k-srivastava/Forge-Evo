@@ -31,7 +31,7 @@ internal class SpriteGame() : Game(title: "Image Demo")
         }
 
         if (InputHandler.IsKeyPressed(Key.Space))
-            _flowerImage.Layer = _flowerImage.Layer == 1U ? 2U : 1U;
+            _flowerImage.Layer = (byte)(_flowerImage.Layer == 1 ? 2 : 1);
 
         ResolveMovement(deltaTime);
         ResolveImageBounds();

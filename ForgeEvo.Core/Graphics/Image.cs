@@ -33,7 +33,7 @@ public struct Image : IRenderable, IDisposable
     ///     Rendering layer of the image.
     /// </summary>
     /// <remarks>Higher layers are rendered on top of lower layers.</remarks>
-    public uint Layer;
+    public byte Layer;
 
     /// <summary>
     ///     Create a new image using an existing sprite referenced by its ID in the <see cref="SpriteRegistry" />.
@@ -43,7 +43,7 @@ public struct Image : IRenderable, IDisposable
     /// <param name="scale">Scale of the image.</param>
     /// <param name="layer">Layer to render the image.</param>
     /// <exception cref="ArgumentException">The sprite ID must reference an existing sprite.</exception>
-    public Image(int spriteId, Vector2D position, Vector2D scale, uint layer = 1U)
+    public Image(int spriteId, Vector2D position, Vector2D scale, byte layer = 1)
     {
         SpriteId = spriteId;
         Position = position;
@@ -61,7 +61,7 @@ public struct Image : IRenderable, IDisposable
     /// <param name="position">Position of the image.</param>
     /// <param name="scale">Scale of the image.</param>
     /// <param name="layer">Layer to render the image.</param>
-    public Image(Sprite sprite, Vector2D position, Vector2D scale, uint layer = 1U)
+    public Image(Sprite sprite, Vector2D position, Vector2D scale, byte layer = 1)
     {
         SpriteId = sprite.Id;
         Position = position;

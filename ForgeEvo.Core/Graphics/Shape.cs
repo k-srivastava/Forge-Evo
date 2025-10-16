@@ -15,7 +15,7 @@ public interface IShape : IRenderable
     ///     Rendering layer of the shape.
     /// </summary>
     /// <remarks>Higher layers are rendered on top of lower layers.</remarks>
-    uint Layer { get; set; }
+    byte Layer { get; set; }
 }
 
 /// <summary>
@@ -44,7 +44,7 @@ public interface IShape<T> : IGeometry, IShape where T : IGeometry
 /// <param name="color">Color of the circle.</param>
 /// <param name="segments">Number of segments in the circle.</param>
 /// <param name="layer">Layer to render the circle.</param>
-public struct Circle(in CircleGeometry geometry, in Color color, in uint segments = 32, in uint layer = 1U)
+public struct Circle(in CircleGeometry geometry, in Color color, in uint segments = 32, in byte layer = 1)
     : IShape<CircleGeometry>
 {
     /// <summary>
@@ -61,7 +61,7 @@ public struct Circle(in CircleGeometry geometry, in Color color, in uint segment
 
     public Color Color { get; set; } = color;
 
-    public uint Layer { get; set; } = layer;
+    public byte Layer { get; set; } = layer;
 
     public float Radius
     {
@@ -106,7 +106,7 @@ public struct Circle(in CircleGeometry geometry, in Color color, in uint segment
     /// <param name="color">Color of the circle.</param>
     /// <param name="segments">Number of segments in the circle.</param>
     /// <param name="layer">Layer to render the circle.</param>
-    public Circle(Vector2D center, float radius, Color color, uint segments = 32, uint layer = 1U)
+    public Circle(Vector2D center, float radius, Color color, uint segments = 32, byte layer = 1)
         : this(new(center, radius), color, segments, layer)
     {
     }
@@ -129,13 +129,13 @@ public struct Circle(in CircleGeometry geometry, in Color color, in uint segment
 /// <param name="geometry">Rectangular geometry for the shape.</param>
 /// <param name="color">Color of the rectangle.</param>
 /// <param name="layer">Layer to render the rectangle.</param>
-public struct Rectangle(in RectangleGeometry geometry, in Color color, uint layer = 1) : IShape<RectangleGeometry>
+public struct Rectangle(in RectangleGeometry geometry, in Color color, byte layer = 1) : IShape<RectangleGeometry>
 {
     public RectangleGeometry Geometry { get; set; } = geometry;
 
     public Color Color { get; set; } = color;
 
-    public uint Layer { get; set; } = layer;
+    public byte Layer { get; set; } = layer;
 
     public Vector2D TopLeft
     {
@@ -169,7 +169,7 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, uint laye
     /// <param name="color">Color of rectangle.</param>
     /// <param name="rotation">Rotation of the rectangle.</param>
     /// <param name="layer">Layer to render the rectangle.</param>
-    public Rectangle(Vector2D topLeft, Size2D size, Color color, float rotation = 0F, uint layer = 1U)
+    public Rectangle(Vector2D topLeft, Size2D size, Color color, float rotation = 0F, byte layer = 1)
         : this(new(topLeft, size, rotation), color, layer)
     {
     }
@@ -181,7 +181,7 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, uint laye
     /// <param name="bottomRight">Bottom-right of the rectangle.</param>
     /// <param name="color">Color of the rectangle.</param>
     /// <param name="layer">Layer to render the rectangle.</param>
-    public Rectangle(Vector2D topLeft, Vector2D bottomRight, Color color, uint layer = 1U)
+    public Rectangle(Vector2D topLeft, Vector2D bottomRight, Color color, byte layer = 1)
         : this(new(topLeft, bottomRight), color, layer)
     {
     }
@@ -204,13 +204,13 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, uint laye
 /// <param name="geometry">Triangular geometry for the shape.</param>
 /// <param name="color">Color of the triangle.</param>
 /// <param name="layer">Layer to render the triangle.</param>
-public struct Triangle(in TriangleGeometry geometry, in Color color, uint layer = 1U) : IShape<TriangleGeometry>
+public struct Triangle(in TriangleGeometry geometry, in Color color, byte layer = 1) : IShape<TriangleGeometry>
 {
     public TriangleGeometry Geometry { get; set; } = geometry;
 
     public Color Color { get; set; } = color;
 
-    public uint Layer { get; set; } = layer;
+    public byte Layer { get; set; } = layer;
 
     public Vector2D TopLeft
     {
@@ -246,7 +246,7 @@ public struct Triangle(in TriangleGeometry geometry, in Color color, uint layer 
     /// <param name="rotation">Rotation of the triangle.</param>
     /// <param name="layer">Layer to render the triangle.</param>
     public Triangle(
-        Vector2D corner1, Vector2D corner2, Vector2D corner3, Color color, float rotation = 0F, uint layer = 1U
+        Vector2D corner1, Vector2D corner2, Vector2D corner3, Color color, float rotation = 0F, byte layer = 1
     ) : this(new(corner1, corner2, corner3, rotation), color, layer)
     {
     }
@@ -259,7 +259,7 @@ public struct Triangle(in TriangleGeometry geometry, in Color color, uint layer 
     /// <param name="color">Color of the triangle.</param>
     /// <param name="rotation">Rotation of the triangle.</param>
     /// <param name="layer">Layer to render the triangle.</param>
-    public Triangle(Vector2D topLeft, Size2D size, Color color, float rotation = 0F, uint layer = 1U)
+    public Triangle(Vector2D topLeft, Size2D size, Color color, float rotation = 0F, byte layer = 1)
         : this(new(topLeft, size, rotation), color, layer)
     {
     }
