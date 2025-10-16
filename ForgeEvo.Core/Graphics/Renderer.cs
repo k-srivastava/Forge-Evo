@@ -168,32 +168,22 @@ public sealed class MasterRenderer : IRenderer
 /// <summary>
 ///     Shape renderer that renders <see cref="IShape" />s.
 /// </summary>
-/// <param name="device">Graphics device of the renderer's parent.</param>
-/// <param name="pipeline">Render pipeline to be followed.</param>
-/// <param name="resourceLayout">Resource layout of the <c>pipeline</c>.</param>
-/// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
-public sealed class ShapeRenderer(
-    GraphicsDevice device,
-    Pipeline pipeline,
-    ResourceLayout resourceLayout,
-    DeviceBuffer transformBuffer
-) : IRenderer<IShape, ShapeRenderer>
+public sealed class ShapeRenderer : IRenderer<IShape, ShapeRenderer>
 {
+    /// <summary>
+    ///     Graphics device of the renderer's parent.
+    /// </summary>
+    private readonly GraphicsDevice _device;
+
     /// <summary>
     ///     Index object buffer to hold vertex orders of all the shapes, updated every render cycle.
     /// </summary>
-    private readonly DeviceBuffer _dynamicIndexBuffer = device.ResourceFactory.CreateBuffer(new(
-        sizeof(ushort) * MaxTotalIndices,
-        BufferUsage.IndexBuffer | BufferUsage.Dynamic
-    ));
+    private readonly DeviceBuffer _dynamicIndexBuffer;
 
     /// <summary>
     ///     Vertex object buffer to hold vertex positions of all the shapes, updated every render cycle.
     /// </summary>
-    private readonly DeviceBuffer _dynamicVertexBuffer = device.ResourceFactory.CreateBuffer(new(
-        sizeof(float) * (2 + 4) * MaxTotalVertices,
-        BufferUsage.VertexBuffer | BufferUsage.Dynamic
-    ));
+    private readonly DeviceBuffer _dynamicVertexBuffer;
 
     /// <summary>
     ///     Vertex orders of all the shapes to be rendered.
@@ -201,9 +191,24 @@ public sealed class ShapeRenderer(
     private readonly ushort[] _indices = new ushort[MaxTotalIndices];
 
     /// <summary>
-    ///     List of all shapes to be rendered sorted by their layers.
+    ///     Array of <see cref="IShape" /> queues to be rendered organized by their layers.
     /// </summary>
-    private readonly List<IShape> _sortedShapes = new((int)MaxRenderQueueSize);
+    private readonly Queue<IShape>[] _layerBuckets = new Queue<IShape>[byte.MaxValue - byte.MinValue + 1];
+
+    /// <summary>
+    ///     Render pipeline to be followed.
+    /// </summary>
+    private readonly Pipeline _pipeline;
+
+    /// <summary>
+    ///     Resource layout of the <c>pipeline</c>.
+    /// </summary>
+    private readonly ResourceLayout _resourceLayout;
+
+    /// <summary>
+    ///     Transform object buffer to hold transform data.
+    /// </summary>
+    private readonly DeviceBuffer _transformBuffer;
 
     /// <summary>
     ///     Vertices of all the shapes to be rendered.
@@ -232,6 +237,37 @@ public sealed class ShapeRenderer(
 
             CircleAngleCache[segments] = angles;
         }
+    }
+
+    /// <summary>
+    ///     Create a new shape renderer.
+    /// </summary>
+    /// <param name="device">Graphics device of the renderer's parent.</param>
+    /// <param name="pipeline">Render pipeline to be followed.</param>
+    /// <param name="resourceLayout">Resource layout of the <c>pipeline</c>.</param>
+    /// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
+    public ShapeRenderer(
+        GraphicsDevice device, Pipeline pipeline, ResourceLayout resourceLayout, DeviceBuffer transformBuffer
+    )
+    {
+        _device = device;
+        _pipeline = pipeline;
+        _resourceLayout = resourceLayout;
+
+        _dynamicIndexBuffer = device.ResourceFactory.CreateBuffer(new(
+            sizeof(ushort) * MaxTotalIndices,
+            BufferUsage.IndexBuffer | BufferUsage.Dynamic
+        ));
+
+        _dynamicVertexBuffer = device.ResourceFactory.CreateBuffer(new(
+            sizeof(float) * (2 + 4) * MaxTotalVertices,
+            BufferUsage.VertexBuffer | BufferUsage.Dynamic
+        ));
+
+        _transformBuffer = transformBuffer;
+
+        for (var i = 0; i < _layerBuckets.Length; i++)
+            _layerBuckets[i] = new(32);
     }
 
     /// <summary>
@@ -294,51 +330,41 @@ public sealed class ShapeRenderer(
 
     public void Render(CommandList commandList, Size2D display)
     {
-        bool hasShapes = _circleRenderQueue.Count > 0 || _rectangleRenderQueue.Count > 0 ||
-                         _triangleRenderQueue.Count > 0;
+        bool hasShapes = _circleCount > 0 || _rectangleCount > 0 || _triangleCount > 0;
         if (!hasShapes)
             return;
 
-        commandList.SetPipeline(pipeline);
+        commandList.SetPipeline(_pipeline);
 
         Matrix4x4 screenToNdc = CreateTransform(display);
-        commandList.UpdateBuffer(transformBuffer, 0, ref screenToNdc);
+        commandList.UpdateBuffer(_transformBuffer, 0, ref screenToNdc);
 
-        _resourceSet ??= device.ResourceFactory.CreateResourceSet(new(resourceLayout, transformBuffer));
+        _resourceSet ??= _device.ResourceFactory.CreateResourceSet(new(_resourceLayout, _transformBuffer));
         commandList.SetGraphicsResourceSet(0, _resourceSet);
-
-        _sortedShapes.Clear();
-
-        while (_circleRenderQueue.Count > 0)
-            _sortedShapes.Add(_circleRenderQueue.Dequeue());
-
-        while (_rectangleRenderQueue.Count > 0)
-            _sortedShapes.Add(_rectangleRenderQueue.Dequeue());
-
-        while (_triangleRenderQueue.Count > 0)
-            _sortedShapes.Add(_triangleRenderQueue.Dequeue());
-
-        _sortedShapes.Sort((a, b) => a.Layer.CompareTo(b.Layer));
 
         var vertexCount = 0;
         var indexCount = 0;
         ushort vertexOffset = 0;
 
-        foreach (IShape shape in _sortedShapes)
+        foreach (Queue<IShape> layer in _layerBuckets)
         {
-            switch (shape)
+            while (layer.Count > 0)
             {
-                case Circle circle:
-                    RenderCircle(circle, ref vertexCount, ref indexCount, ref vertexOffset, display);
-                    break;
+                IShape shape = layer.Dequeue();
+                switch (shape)
+                {
+                    case Circle circle:
+                        RenderCircle(circle, ref vertexCount, ref indexCount, ref vertexOffset, display);
+                        break;
 
-                case Rectangle rectangle:
-                    RenderRectangle(rectangle, ref vertexCount, ref indexCount, ref vertexOffset, display);
-                    break;
+                    case Rectangle rectangle:
+                        RenderRectangle(rectangle, ref vertexCount, ref indexCount, ref vertexOffset, display);
+                        break;
 
-                case Triangle triangle:
-                    RenderTriangle(triangle, ref vertexCount, ref indexCount, ref vertexOffset, display);
-                    break;
+                    case Triangle triangle:
+                        RenderTriangle(triangle, ref vertexCount, ref indexCount, ref vertexOffset, display);
+                        break;
+                }
             }
         }
 
@@ -352,44 +378,51 @@ public sealed class ShapeRenderer(
 
             commandList.DrawIndexed((uint)indexCount, 1, 0, 0, 0);
         }
+
+        _circleCount = 0;
+        _rectangleCount = 0;
+        _triangleCount = 0;
     }
 
     public void Enqueue(IShape item)
     {
         switch (item)
         {
-            case Circle when _circleRenderQueue.Count >= MaxCircleRenderQueueSize:
+            case Circle when _circleCount >= MaxCircleRenderQueueSize:
                 throw new InvalidOperationException("Circle render queue is full.");
 
             case Circle circle:
-                _circleRenderQueue.Enqueue(circle);
+                _layerBuckets[circle.Layer].Enqueue(circle);
+                _circleCount++;
                 break;
 
-            case Rectangle when _rectangleRenderQueue.Count >= MaxRectangleRenderQueueSize:
+            case Rectangle when _rectangleCount >= MaxRectangleRenderQueueSize:
                 throw new InvalidOperationException("Rectangle render queue is full.");
 
             case Rectangle rectangle:
-                _rectangleRenderQueue.Enqueue(rectangle);
+                _layerBuckets[rectangle.Layer].Enqueue(rectangle);
+                _rectangleCount++;
                 break;
 
-            case Triangle when _triangleRenderQueue.Count >= MaxTriangleRenderQueueSize:
+            case Triangle when _triangleCount >= MaxTriangleRenderQueueSize:
                 throw new InvalidOperationException("Triangle render queue is full.");
 
             case Triangle triangle:
-                _triangleRenderQueue.Enqueue(triangle);
+                _layerBuckets[triangle.Layer].Enqueue(triangle);
+                _triangleCount++;
                 break;
         }
     }
 
     public void Dispose()
     {
-        pipeline.Dispose();
-        resourceLayout.Dispose();
+        _pipeline.Dispose();
+        _resourceLayout.Dispose();
 
         _dynamicVertexBuffer.Dispose();
         _dynamicIndexBuffer.Dispose();
 
-        transformBuffer.Dispose();
+        _transformBuffer.Dispose();
 
         _resourceSet?.Dispose();
     }
@@ -418,10 +451,7 @@ public sealed class ShapeRenderer(
 
     #region Circle Pipeline
 
-    /// <summary>
-    ///     Queue of circles to be rendered.
-    /// </summary>
-    private readonly Queue<Circle> _circleRenderQueue = new();
+    private uint _circleCount;
 
     /// <summary>
     ///     Maximum queue size of the circle render queue.
@@ -510,10 +540,7 @@ public sealed class ShapeRenderer(
 
     #region Rectangle Pipeline
 
-    /// <summary>
-    ///     Queue of rectangles to be rendered.
-    /// </summary>
-    private readonly Queue<Rectangle> _rectangleRenderQueue = new();
+    private uint _rectangleCount;
 
     /// <summary>
     ///     Maximum queue size of the rectangle render queue.
@@ -567,10 +594,7 @@ public sealed class ShapeRenderer(
 
     #region Triangle Pipeline
 
-    /// <summary>
-    ///     Queue of triangles to be rendered.
-    /// </summary>
-    private readonly Queue<Triangle> _triangleRenderQueue = new();
+    private uint _triangleCount;
 
     /// <summary>
     ///     Maximum queue size of the triangle render queue.
@@ -622,32 +646,37 @@ public sealed class ShapeRenderer(
 /// <summary>
 ///     Image renderer that renders raw <see cref="Sprite" />s from <see cref="Image" />s.
 /// </summary>
-/// <param name="device">Graphics device of the renderer's parent.</param>
-/// <param name="pipeline">Render pipeline to be followed.</param>
-/// <param name="resourceLayout">Resource layout of the <c>pipeline</c>.</param>
-/// <param name="sampler">Texture sampler of the renderer.</param>
-/// <param name="vertexBuffer">Vertex object buffer to hold vertex positions.</param>
-/// <param name="indexBuffer">Index object buffer to hold vertex order.</param>
-/// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
-public sealed class ImageRenderer(
-    in GraphicsDevice device,
-    Pipeline pipeline,
-    ResourceLayout resourceLayout,
-    Sampler sampler,
-    DeviceBuffer vertexBuffer,
-    DeviceBuffer indexBuffer,
-    DeviceBuffer transformBuffer
-) : IRenderer<Image, ImageRenderer>
+public sealed class ImageRenderer : IRenderer<Image, ImageRenderer>
 {
     /// <summary>
-    ///     Queue of images to be rendered.
+    ///     Index object buffer to hold vertex order.
     /// </summary>
-    private readonly Queue<Image> _renderQueue = new();
+    private readonly DeviceBuffer _indexBuffer;
+
+    /// <summary>
+    ///     Array of <see cref="Image" /> queues to be rendered organized by their layers.
+    /// </summary>
+    private readonly Queue<Image>[] _layerBuckets = new Queue<Image>[byte.MaxValue - byte.MinValue + 1];
+
+    /// <summary>
+    ///     Render pipeline to be followed.
+    /// </summary>
+    private readonly Pipeline _pipeline;
+
+    /// <summary>
+    ///     Resource layout of the <c>pipeline</c>.
+    /// </summary>
+    private readonly ResourceLayout _resourceLayout;
 
     /// <summary>
     ///     Cache of resource sets for each texture view.
     /// </summary>
-    private readonly ResourceSetCache _resourceSetCache = new(device, sampler, resourceLayout, transformBuffer);
+    private readonly ResourceSetCache _resourceSetCache;
+
+    /// <summary>
+    ///     Texture sampler of the renderer.
+    /// </summary>
+    private readonly Sampler _sampler;
 
     /// <summary>
     ///     Cache of images for each texture view.
@@ -655,9 +684,46 @@ public sealed class ImageRenderer(
     private readonly Dictionary<TextureView, List<Image>> _textureGroup = [];
 
     /// <summary>
+    ///     Transform object buffer to hold transform data.
+    /// </summary>
+    private readonly DeviceBuffer _transformBuffer;
+
+    /// <summary>
     ///     Transform matrices for each texture view.
     /// </summary>
     private readonly Matrix4x4[] _transformMatrices = new Matrix4x4[MaxRenderQueueSize];
+
+    /// <summary>
+    ///     Vertex object buffer to hold vertex positions.
+    /// </summary>
+    private readonly DeviceBuffer _vertexBuffer;
+
+    /// <summary>
+    ///     Create a new image renderer.
+    /// </summary>
+    /// <param name="device">Graphics device of the renderer's parent.</param>
+    /// <param name="pipeline">Render pipeline to be followed.</param>
+    /// <param name="resourceLayout">Resource layout of the <c>pipeline</c>.</param>
+    /// <param name="sampler">Texture sampler of the renderer.</param>
+    /// <param name="vertexBuffer">Vertex object buffer to hold vertex positions.</param>
+    /// <param name="indexBuffer">Index object buffer to hold vertex order.</param>
+    /// <param name="transformBuffer">Transform object buffer to hold transform data.</param>
+    public ImageRenderer(
+        GraphicsDevice device, Pipeline pipeline, ResourceLayout resourceLayout, Sampler sampler,
+        DeviceBuffer vertexBuffer, DeviceBuffer indexBuffer, DeviceBuffer transformBuffer
+    )
+    {
+        _pipeline = pipeline;
+        _resourceLayout = resourceLayout;
+        _sampler = sampler;
+        _vertexBuffer = vertexBuffer;
+        _indexBuffer = indexBuffer;
+        _transformBuffer = transformBuffer;
+        _resourceSetCache = new(device, sampler, resourceLayout, transformBuffer);
+
+        for (var i = 0; i < _layerBuckets.Length; i++)
+            _layerBuckets[i] = new(32);
+    }
 
     #region IRenderer<Image,ImageRenderer> Members
 
@@ -743,31 +809,48 @@ public sealed class ImageRenderer(
 
     public void Render(CommandList commandList, Size2D display)
     {
-        if (_renderQueue.Count == 0)
+        var anyImages = false;
+        // ReSharper disable LoopCanBeConvertedToQuery
+        // LINQ disabled due to performance bottlenecks in hot-path.
+        foreach (Queue<Image> bucket in _layerBuckets)
+        {
+            if (bucket.Count > 0)
+            {
+                anyImages = true;
+                break;
+            }
+        }
+        // ReSharper restore LoopCanBeConvertedToQuery
+
+        if (!anyImages)
             return;
 
-        commandList.SetPipeline(pipeline);
-        commandList.SetVertexBuffer(0, vertexBuffer);
-        commandList.SetIndexBuffer(indexBuffer, IndexFormat.UInt16);
+        commandList.SetPipeline(_pipeline);
+        commandList.SetVertexBuffer(0, _vertexBuffer);
+        commandList.SetIndexBuffer(_indexBuffer, IndexFormat.UInt16);
 
         foreach (List<Image> list in _textureGroup.Values)
             list.Clear();
 
-        List<Image> sortedRenderQueue = _renderQueue.ToList();
-        sortedRenderQueue.Sort((a, b) => a.Layer.CompareTo(b.Layer));
-        _renderQueue.Clear();
-
-        foreach (Image image in sortedRenderQueue)
+        foreach (Queue<Image> layer in _layerBuckets)
         {
-            TextureView textureView = image.Sprite.TextureView;
+            if (layer.Count == 0)
+                continue;
 
-            if (!_textureGroup.TryGetValue(textureView, out List<Image>? images))
+            foreach (Image image in layer)
             {
-                images = new(32);
-                _textureGroup[textureView] = images;
+                TextureView textureView = image.Sprite.TextureView;
+
+                if (!_textureGroup.TryGetValue(textureView, out List<Image>? images))
+                {
+                    images = new(32);
+                    _textureGroup[textureView] = images;
+                }
+
+                images.Add(image);
             }
 
-            images.Add(image);
+            layer.Clear();
         }
 
         foreach ((TextureView textureView, List<Image> images) in _textureGroup)
@@ -795,7 +878,7 @@ public sealed class ImageRenderer(
                 }
             );
 
-            commandList.UpdateBuffer(transformBuffer, 0, _transformMatrices.AsSpan(0, images.Count));
+            commandList.UpdateBuffer(_transformBuffer, 0, _transformMatrices.AsSpan(0, images.Count));
             commandList.DrawIndexed(6, (uint)images.Count, 0, 0, 0);
         }
 
@@ -804,21 +887,22 @@ public sealed class ImageRenderer(
 
     public void Enqueue(Image item)
     {
-        if (_renderQueue.Count >= MaxRenderQueueSize)
+        Queue<Image> bucket = _layerBuckets[item.Layer];
+        if (bucket.Count >= MaxRenderQueueSize)
             throw new InvalidOperationException("Image render queue is full.");
 
-        _renderQueue.Enqueue(item);
+        bucket.Enqueue(item);
     }
 
     public void Dispose()
     {
-        pipeline.Dispose();
-        resourceLayout.Dispose();
+        _pipeline.Dispose();
+        _resourceLayout.Dispose();
         _resourceSetCache.Dispose();
-        sampler.Dispose();
-        vertexBuffer.Dispose();
-        indexBuffer.Dispose();
-        transformBuffer.Dispose();
+        _sampler.Dispose();
+        _vertexBuffer.Dispose();
+        _indexBuffer.Dispose();
+        _transformBuffer.Dispose();
     }
 
     #endregion
