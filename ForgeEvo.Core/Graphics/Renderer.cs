@@ -753,9 +753,12 @@ public sealed class ImageRenderer(
         foreach (List<Image> list in _textureGroup.Values)
             list.Clear();
 
-        while (_renderQueue.Count > 0)
+        List<Image> sortedRenderQueue = _renderQueue.ToList();
+        sortedRenderQueue.Sort((a, b) => a.Layer.CompareTo(b.Layer));
+        _renderQueue.Clear();
+
+        foreach (Image image in sortedRenderQueue)
         {
-            Image image = _renderQueue.Dequeue();
             TextureView textureView = image.Sprite.TextureView;
 
             if (!_textureGroup.TryGetValue(textureView, out List<Image>? images))

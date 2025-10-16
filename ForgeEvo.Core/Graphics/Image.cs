@@ -30,17 +30,25 @@ public struct Image : IRenderable, IDisposable
     public Vector2D Scale;
 
     /// <summary>
+    ///     Rendering layer of the image.
+    /// </summary>
+    /// <remarks>Higher layers are rendered on top of lower layers.</remarks>
+    public uint Layer;
+
+    /// <summary>
     ///     Create a new image using an existing sprite referenced by its ID in the <see cref="SpriteRegistry" />.
     /// </summary>
     /// <param name="spriteId">ID of the sprite used by the image.</param>
     /// <param name="position">Position of the image.</param>
     /// <param name="scale">Scale of the image.</param>
+    /// <param name="layer">Layer to render the image.</param>
     /// <exception cref="ArgumentException">The sprite ID must reference an existing sprite.</exception>
-    public Image(int spriteId, Vector2D position, Vector2D scale)
+    public Image(int spriteId, Vector2D position, Vector2D scale, uint layer = 1U)
     {
         SpriteId = spriteId;
         Position = position;
         Scale = scale;
+        Layer = layer;
 
         Sprite? rawSprite = SpriteRegistry.GetById(spriteId);
         Sprite = rawSprite ?? throw new ArgumentException($"Invalid sprite ID {spriteId}.");
@@ -52,12 +60,14 @@ public struct Image : IRenderable, IDisposable
     /// <param name="sprite">Sprite to be used by the image.</param>
     /// <param name="position">Position of the image.</param>
     /// <param name="scale">Scale of the image.</param>
-    public Image(Sprite sprite, Vector2D position, Vector2D scale)
+    /// <param name="layer">Layer to render the image.</param>
+    public Image(Sprite sprite, Vector2D position, Vector2D scale, uint layer = 1U)
     {
         SpriteId = sprite.Id;
         Position = position;
         Scale = scale;
         Sprite = sprite;
+        Layer = layer;
     }
 
     /// <summary>
