@@ -193,9 +193,22 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, byte laye
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool IsVisible(Size2D display) =>
-        Geometry.TopLeft.X >= 0 && Geometry.TopLeft.X + Geometry.Size.Width <= display.Width &&
-        Geometry.TopLeft.Y >= 0 && Geometry.TopLeft.Y + Geometry.Size.Height <= display.Height;
+    public bool IsVisible(Size2D display)
+    {
+        // ReSharper disable LoopCanBeConvertedToQuery
+        // Disabling LINQ expression for improvement performance in hot-code.
+        foreach (Vector2D corner in Geometry.Corners)
+        {
+            if (
+                corner.X >= 0 && corner.X <= display.Width &&
+                corner.Y >= 0 && corner.Y <= display.Height
+            )
+                return true;
+        }
+        // ReSharper restore LoopCanBeConvertedToQuery
+
+        return false;
+    }
 }
 
 /// <summary>
