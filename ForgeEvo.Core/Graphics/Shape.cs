@@ -284,7 +284,11 @@ public struct Triangle(in TriangleGeometry geometry, in Color color, byte layer 
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool IsVisible(Size2D display) =>
-        Geometry.BoundingBox.min.X >= 0 && Geometry.BoundingBox.max.X <= display.Width &&
-        Geometry.BoundingBox.min.Y >= 0 && Geometry.BoundingBox.max.Y <= display.Height;
+    public bool IsVisible(Size2D display)
+    {
+        (Vector2D min, Vector2D max) boundingBox = Geometry.BoundingBox;
+
+        return boundingBox.min.X >= 0 && boundingBox.max.X <= display.Width &&
+               boundingBox.min.Y >= 0 && boundingBox.max.Y <= display.Height;
+    }
 }
