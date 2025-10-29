@@ -1,6 +1,6 @@
-﻿using ForgeEvo.Core.Math;
+﻿using ForgeEvo.Core.Graphics;
 
-namespace ForgeEvo.Core.Graphics;
+namespace ForgeEvo.Core.Math;
 
 /// <summary>
 ///     Default interface for 2D geometry.
