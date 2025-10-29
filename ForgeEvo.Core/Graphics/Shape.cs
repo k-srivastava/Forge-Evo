@@ -199,19 +199,9 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, byte laye
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsVisible(Size2D display)
     {
-        // ReSharper disable LoopCanBeConvertedToQuery
-        // Disabling LINQ expression for improvement performance in hot-code.
-        foreach (Vector2D corner in Geometry.Corners)
-        {
-            if (
-                corner.X >= 0 && corner.X <= display.Width &&
-                corner.Y >= 0 && corner.Y <= display.Height
-            )
-                return true;
-        }
-        // ReSharper restore LoopCanBeConvertedToQuery
-
-        return false;
+        AABB boundingBox = Geometry.BoundingBox;
+        return boundingBox.Max.X >= 0 && boundingBox.Min.X <= display.Width &&
+               boundingBox.Max.Y >= 0 && boundingBox.Min.Y <= display.Height;
     }
 }
 
