@@ -93,6 +93,8 @@ public struct Circle(in CircleGeometry geometry, in Color color, in uint segment
         set { }
     }
 
+    public AABB BoundingBox => Geometry.BoundingBox;
+
     /// <summary>
     ///     Number of segments in the circle.
     /// </summary>
@@ -160,6 +162,8 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, byte laye
         get => Geometry.Rotation;
         set => Geometry = Geometry with { Rotation = value };
     }
+
+    public AABB BoundingBox => Geometry.BoundingBox;
 
     /// <summary>
     ///     Create a new rectangle.
@@ -249,6 +253,8 @@ public struct Triangle(in TriangleGeometry geometry, in Color color, byte layer 
         set => Geometry = Geometry with { Rotation = value };
     }
 
+    public AABB BoundingBox => Geometry.BoundingBox;
+
     /// <summary>
     ///     Create a new triangle.
     /// </summary>
@@ -286,9 +292,9 @@ public struct Triangle(in TriangleGeometry geometry, in Color color, byte layer 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsVisible(Size2D display)
     {
-        (Vector2D min, Vector2D max) boundingBox = Geometry.BoundingBox;
+        AABB boundingBox = Geometry.BoundingBox;
 
-        return boundingBox.min.X >= 0 && boundingBox.max.X <= display.Width &&
-               boundingBox.min.Y >= 0 && boundingBox.max.Y <= display.Height;
+        return boundingBox.Min.X >= 0 && boundingBox.Max.X <= display.Width &&
+               boundingBox.Min.Y >= 0 && boundingBox.Max.Y <= display.Height;
     }
 }

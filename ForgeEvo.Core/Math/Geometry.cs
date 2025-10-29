@@ -1,6 +1,104 @@
-﻿using ForgeEvo.Core.Graphics;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+using ForgeEvo.Core.Graphics;
 
 namespace ForgeEvo.Core.Math;
+
+/// <summary>
+///     Create a new immutable axis-aligned bounding box (AABB).
+/// </summary>
+/// <param name="min">Minimum bound of the box.</param>
+/// <param name="max">Maximum bound of the box.</param>
+public readonly struct AABB(in Vector2D min, in Vector2D max) : IEquatable<AABB>
+{
+    /// <summary>
+    ///     Minimum bound of the box.
+    /// </summary>
+    public readonly Vector2D Min = min;
+
+    /// <summary>
+    ///     Maximum bound of the box.
+    /// </summary>
+    public readonly Vector2D Max = max;
+
+    /// <summary>
+    ///     Center of the bounding box.
+    /// </summary>
+    public Vector2D Center => new((Min.X + Max.X) / 2F, (Min.Y + Max.Y) / 2F);
+
+    /// <summary>
+    ///     Size of the bounding box.
+    /// </summary>
+    public Size2D Size => new(Max.X - Min.X, Max.Y - Min.Y);
+
+    /// <summary>
+    ///     Check whether the bounding box intersects with another bounding box at any point.
+    /// </summary>
+    /// <param name="other">The other bounding box to check for intersection against.</param>
+    /// <returns><c>true</c> if the bounding boxes intersect; otherwise, <c>false</c>.</returns>
+    public bool Intersects(AABB other) =>
+        Min.X <= other.Max.X && Max.X >= other.Min.X &&
+        Min.Y <= other.Max.Y && Max.Y >= other.Min.Y;
+
+    /// <summary>
+    ///     Check whether the bounding box contains a given point.
+    /// </summary>
+    /// <param name="point">The point to check whether it lies in the bounding box.</param>
+    /// <returns><c>true</c> if the bounding box contains the point; otherwise, <c>false</c>.</returns>
+    public bool Contains(Vector2D point) =>
+        Min.X <= point.X && Max.X >= point.X &&
+        Min.Y <= point.Y && Max.Y >= point.Y;
+
+    /// <summary>
+    ///     Merge two bounding boxes into one new bounding box with the global minimum and maximum of both boxes.
+    /// </summary>
+    /// <param name="other">The other bounding box to merge the current bounding box with.</param>
+    /// <returns>New bounding box with the global minimum and maximum bounds of its parent bounding boxes.</returns>
+    public AABB Merge(AABB other) => new(VectorMath.Min(Min, other.Min), VectorMath.Max(Max, other.Max));
+
+    /// <summary>
+    ///     Expand the bounding box by a given amount in both directions on both axes.
+    /// </summary>
+    /// <param name="amount">Amount to expand the bounding box by.</param>
+    /// <returns>New expanded bounding box.</returns>
+    public AABB Expand(float amount) => new(new(Min.X - amount, Min.Y - amount), new(Max.X + amount, Max.Y + amount));
+
+    #region Operators
+
+    /// <summary>
+    ///     Check whether two bounding boxes are equal. They are equal if they have equal minimum and maximum bounds.
+    /// </summary>
+    /// <param name="a">First bounding box.</param>
+    /// <param name="b">Second bounding box.</param>
+    /// <returns>Whether the two bounding boxes are equal.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(AABB a, AABB b) => a.Min == b.Min && a.Max == b.Max;
+
+    /// <summary>
+    ///     Check whether two bounding boxes are not equal. They are not equal if they have dissimilar minimum or maximum
+    ///     bounds.
+    /// </summary>
+    /// <param name="a">First bounding box.</param>
+    /// <param name="b">Second bounding box.</param>
+    /// <returns>Whether the two bounding boxes are not equal.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator !=(AABB a, AABB b) => !(a == b);
+
+    #endregion
+
+    #region Equality / Overrides
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool Equals(AABB other) => Min == other.Min && Max == other.Max;
+
+    public override bool Equals([NotNullWhen(true)] object? obj) => obj is AABB other && Equals(other);
+
+    public override string ToString() => $"AABB(Min: {Min}, Max: {Max})";
+
+    public override int GetHashCode() => HashCode.Combine(Min, Max);
+
+    #endregion
+}
 
 /// <summary>
 ///     Default interface for 2D geometry.
@@ -26,6 +124,11 @@ public interface IGeometry
     ///     Rotation of the geometry.
     /// </summary>
     float Rotation { get; set; }
+
+    /// <summary>
+    ///     Axis-aligned bounding box of the geometry.
+    /// </summary>
+    AABB BoundingBox { get; }
 }
 
 /// <summary>
@@ -70,6 +173,8 @@ public struct CircleGeometry : IGeometry
         set { }
     }
 
+    public AABB BoundingBox => new(TopLeft, new(Center.X + Radius, Center.Y + Radius));
+
     /// <summary>
     ///     Create a new circle geometry.
     /// </summary>
@@ -83,11 +188,6 @@ public struct CircleGeometry : IGeometry
         var diameter = (uint)(radius * 2);
         Size = new(diameter, diameter);
     }
-
-    /// <summary>
-    ///     Axis-aligned bounding box (AABB) of the circle geometry represented as a pair of minimum and maximum points.
-    /// </summary>
-    public (Vector2D min, Vector2D max) BoundingBox => new(TopLeft, new(Center.X + Radius, Center.Y + Radius));
 
     /// <summary>
     ///     Convert the circle geometry to a <see cref="Circle" />.
@@ -115,6 +215,32 @@ public struct RectangleGeometry : IGeometry
 
     public float Rotation { get; set; }
 
+    public AABB BoundingBox
+    {
+        get
+        {
+            if (Rotation == 0)
+            {
+                Size2D halfSize = Size / 2F;
+                return new(
+                    new(Center.X - halfSize.Width, Center.Y - halfSize.Height),
+                    new(Center.X + halfSize.Width, Center.Y + halfSize.Height)
+                );
+            }
+
+            Vector2D[] corners = Corners;
+            Vector2D min = corners[0], max = corners[0];
+
+            foreach (Vector2D corner in corners)
+            {
+                min = VectorMath.Min(min, corner);
+                max = VectorMath.Max(max, corner);
+            }
+
+            return new(min, max);
+        }
+    }
+
     /// <summary>
     ///     Create a new rectangle geometry.
     /// </summary>
@@ -138,26 +264,6 @@ public struct RectangleGeometry : IGeometry
         TopLeft = topLeft;
         Size = new(bottomRight.X - topLeft.X, bottomRight.Y - topLeft.Y);
         Rotation = 0F;
-    }
-
-    /// <summary>
-    ///     Axis-aligned bounding box (AABB) of the retangle geometry represented as a pair of minimum and maximum points.
-    /// </summary>
-    public (Vector2D min, Vector2D max) BoundingBox
-    {
-        get
-        {
-            Vector2D[] corners = Corners;
-            Vector2D min = corners[0], max = corners[0];
-
-            foreach (Vector2D corner in corners)
-            {
-                min = VectorMath.Min(min, corner);
-                max = VectorMath.Max(max, corner);
-            }
-
-            return (min, max);
-        }
     }
 
     /// <summary>
@@ -278,6 +384,23 @@ public struct TriangleGeometry : IGeometry
 
     public float Rotation { get; set; }
 
+    public AABB BoundingBox
+    {
+        get
+        {
+            Vector2D[] corners = Corners;
+            Vector2D min = corners[0], max = corners[0];
+
+            foreach (Vector2D corner in corners)
+            {
+                min = VectorMath.Min(min, corner);
+                max = VectorMath.Max(max, corner);
+            }
+
+            return new(min, max);
+        }
+    }
+
     /// <summary>
     ///     Create a new triangle geometry.
     /// </summary>
@@ -305,26 +428,6 @@ public struct TriangleGeometry : IGeometry
         _corner2 = new(topLeft.X + size.Width, topLeft.Y);
         _corner3 = new(topLeft.X, topLeft.Y + size.Height);
         Rotation = rotation;
-    }
-
-    /// <summary>
-    ///     Axis-aligned bounding box (AABB) of the triangle represented as a pair of minimum and maximum points.
-    /// </summary>
-    public (Vector2D min, Vector2D max) BoundingBox
-    {
-        get
-        {
-            Vector2D[] corners = Corners;
-            Vector2D min = corners[0], max = corners[0];
-
-            foreach (Vector2D corner in corners)
-            {
-                min = VectorMath.Min(min, corner);
-                max = VectorMath.Max(max, corner);
-            }
-
-            return (min, max);
-        }
     }
 
     /// <summary>

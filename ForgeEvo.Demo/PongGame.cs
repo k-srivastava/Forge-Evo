@@ -238,23 +238,23 @@ public class PongShapeGame() : Game(title: "Pong Shape Game")
 
     private void ResolveBallBounds()
     {
-        (Vector2D topLeft, Vector2D bottomRight) boundingBox = _ball.Geometry.BoundingBox;
+        AABB boundingBox = _ball.Geometry.BoundingBox;
 
-        if (boundingBox.topLeft.X < 0 || boundingBox.bottomRight.X > Display.Size.Width)
+        if (boundingBox.Min.X < 0 || boundingBox.Max.X > Display.Size.Width)
         {
-            Console.WriteLine(boundingBox.topLeft.X < 0 ? "Player 2 point!" : "Player 1 point!");
+            Console.WriteLine(boundingBox.Min.X < 0 ? "Player 2 point!" : "Player 1 point!");
             _ball.Center = new(Display.Size.Width / 2F, Display.Size.Height / 2F);
         }
 
-        if (boundingBox.topLeft.Y < 0)
+        if (boundingBox.Min.Y < 0)
         {
-            _ball.TopLeft = new(boundingBox.topLeft.X, 0);
+            _ball.TopLeft = new(boundingBox.Min.X, 0);
             _ballDirection.Reflect(Vector2D.Down);
         }
 
-        else if (boundingBox.bottomRight.Y > Display.Size.Height)
+        else if (boundingBox.Max.Y > Display.Size.Height)
         {
-            _ball.TopLeft = new(boundingBox.topLeft.X, Display.Size.Height - _ball.Radius * 2F);
+            _ball.TopLeft = new(boundingBox.Min.X, Display.Size.Height - _ball.Radius * 2F);
             _ballDirection.Reflect(Vector2D.Up);
         }
     }
@@ -276,21 +276,21 @@ public class PongShapeGame() : Game(title: "Pong Shape Game")
 
     private void ResolveCollisions()
     {
-        (Vector2D ballTopLeft, Vector2D ballBottomRight) = _ball.Geometry.BoundingBox;
-        (Vector2D paddle1TopLeft, Vector2D paddle1BottomRight) = _playerPaddle1.Geometry.BoundingBox;
-        (Vector2D paddle2TopLeft, Vector2D paddle2BottomRight) = _playerPaddle2.Geometry.BoundingBox;
+        AABB ballBox = _ball.Geometry.BoundingBox;
+        AABB paddle1Box = _playerPaddle1.Geometry.BoundingBox;
+        AABB paddle2Box = _playerPaddle2.Geometry.BoundingBox;
 
-        if (ballTopLeft.X <= paddle1BottomRight.X)
-            if (ballTopLeft.Y >= paddle1TopLeft.Y && ballBottomRight.Y <= paddle1BottomRight.Y)
+        if (ballBox.Min.X <= paddle1Box.Max.X)
+            if (ballBox.Min.Y >= paddle1Box.Min.Y && ballBox.Max.Y <= paddle1Box.Max.Y)
             {
-                _ball.TopLeft = new(paddle1BottomRight.X + 5, ballTopLeft.Y);
+                _ball.TopLeft = new(paddle1Box.Max.X + 5, ballBox.Min.Y);
                 _ballDirection.Reflect(Vector2D.Right);
             }
 
-        if (ballBottomRight.X >= paddle2TopLeft.X)
-            if (ballTopLeft.Y >= paddle2TopLeft.Y && ballBottomRight.Y <= paddle2BottomRight.Y)
+        if (ballBox.Max.X >= paddle2Box.Min.X)
+            if (ballBox.Min.Y >= paddle2Box.Min.Y && ballBox.Max.Y <= paddle2Box.Max.Y)
             {
-                _ball.TopLeft = new(paddle2TopLeft.X - _ball.Radius * 2F, ballTopLeft.Y);
+                _ball.TopLeft = new(paddle2Box.Min.X - _ball.Radius * 2F, ballBox.Min.Y);
                 _ballDirection.Reflect(Vector2D.Left);
             }
     }
