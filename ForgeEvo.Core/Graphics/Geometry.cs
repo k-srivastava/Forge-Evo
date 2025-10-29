@@ -85,6 +85,11 @@ public struct CircleGeometry : IGeometry
     }
 
     /// <summary>
+    ///     Axis-aligned bounding box (AABB) of the circle geometry represented as a pair of minimum and maximum points.
+    /// </summary>
+    public (Vector2D min, Vector2D max) BoundingBox => new(TopLeft, new(Center.X + Radius, Center.Y + Radius));
+
+    /// <summary>
     ///     Convert the circle geometry to a <see cref="Circle" />.
     /// </summary>
     /// <param name="color">Color of the circle.</param>
