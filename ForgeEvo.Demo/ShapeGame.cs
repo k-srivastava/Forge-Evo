@@ -12,7 +12,7 @@ public class ShapeGame() : Game(title: "Shape Demo")
 
     private readonly Color _background = new(100, 149, 237);
     private Circle[] _circles = [];
-    private Rectangle _rectangle;
+    private Rectangle _rectangle = null!;
     private Triangle[] _triangles = [];
 
     protected override void Initialize()
@@ -59,7 +59,7 @@ public class ShapeGame() : Game(title: "Shape Demo")
 
         EventBus
             .GetByName(InternalEvent.DisplayResized.ToName())
-            .Subscribe(() => _rectangle.Size = new(Display.Size.Width - 50, Display.Size.Height - 50));
+            .Subscribe(() => _rectangle.Geometry.Size = new(Display.Size.Width - 50, Display.Size.Height - 50));
 
         EventBus
             .GetByName(InternalEvent.DisplayResized.ToName())
@@ -99,35 +99,35 @@ public class ShapeGame() : Game(title: "Shape Demo")
         }
 
         if (InputHandler.IsKeyDown(Key.Up))
-            for (var i = 0; i < _circles.Length; i++)
-                _circles[i].Radius += 200 * deltaTime;
+            foreach (Circle circle in _circles)
+                circle.Geometry.Radius += 200 * deltaTime;
 
         else if (InputHandler.IsKeyDown(Key.Down))
-            for (var i = 0; i < _circles.Length; i++)
-                _circles[i].Radius -= 200 * deltaTime;
+            foreach (Circle circle in _circles)
+                circle.Geometry.Radius -= 200 * deltaTime;
 
         if (InputHandler.IsKeyDown(Key.Right))
         {
-            _rectangle.Rotation += 50 * deltaTime;
+            _rectangle.Geometry.Rotation += 50 * deltaTime;
 
-            for (var i = 0; i < _triangles.Length; i++)
-                _triangles[i].Rotation += 50 * deltaTime;
+            foreach (Triangle triangle in _triangles)
+                triangle.Geometry.Rotation += 50 * deltaTime;
         }
 
         else if (InputHandler.IsKeyDown(Key.Left))
         {
-            _rectangle.Rotation -= 50 * deltaTime;
+            _rectangle.Geometry.Rotation -= 50 * deltaTime;
 
-            for (var i = 0; i < _triangles.Length; i++)
-                _triangles[i].Rotation -= 50 * deltaTime;
+            foreach (Triangle triangle in _triangles)
+                triangle.Geometry.Rotation -= 50 * deltaTime;
         }
 
         else if (InputHandler.IsKeyPressed(Key.Space))
         {
-            _rectangle.Rotation = 0;
+            _rectangle.Geometry.Rotation = 0;
 
-            for (var i = 0; i < _triangles.Length; i++)
-                _triangles[i].Rotation = 0;
+            foreach (Triangle triangle in _triangles)
+                triangle.Geometry.Rotation = 0;
         }
     }
 

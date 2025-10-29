@@ -512,15 +512,17 @@ public sealed class ShapeRenderer : IRenderer<IShape, ShapeRenderer>
             return;
 
         var color = circle.Color.ToVector4();
-        _vertices[vertexCount++] = new(circle.Center, color);
+        CircleGeometry geometry = circle.Geometry;
+
+        _vertices[vertexCount++] = new(geometry.Center, color);
 
         (float cos, float sin)[] angles = GetCircleAngles(circle.Segments);
         for (uint i = 0; i <= circle.Segments; i++)
         {
             _vertices[vertexCount++] = new(
                 new(
-                    circle.Center.X + angles[i].cos * circle.Radius,
-                    circle.Center.Y + angles[i].sin * circle.Radius
+                    geometry.Center.X + angles[i].cos * geometry.Radius,
+                    geometry.Center.Y + angles[i].sin * geometry.Radius
                 ),
                 color
             );

@@ -13,14 +13,14 @@ internal class Ball(
     float bounceDecay = 0.9F
 )
 {
-    private Circle _circle = new(position, radius, color, Circle.MaxSegments);
-    private Vector2D _velocity = velocity;
+    private readonly Circle _circle = new(position, radius, color, Circle.MaxSegments);
     private readonly Vector2D _maxVelocity = Vector2D.One * 5000F;
+    private Vector2D _velocity = velocity;
 
     public void Update(float deltaTime)
     {
         _velocity += gravity * deltaTime;
-        _circle.Center += _velocity * deltaTime;
+        _circle.Geometry.Center += _velocity * deltaTime;
 
         Bounce();
 
@@ -31,27 +31,27 @@ internal class Ball(
     {
         Size2D displaySize = Display.Instance.Size;
 
-        if (_circle.Center.X - _circle.Radius <= 0)
+        if (_circle.Geometry.Center.X - _circle.Geometry.Radius <= 0)
         {
-            _circle.Center = new(_circle.Radius, _circle.Center.Y);
+            _circle.Geometry.Center = new(_circle.Geometry.Radius, _circle.Geometry.Center.Y);
             _velocity = _velocity.ReflectTo(Vector2D.Right) * bounceDecay;
         }
 
-        else if (_circle.Center.X + _circle.Radius >= displaySize.Width)
+        else if (_circle.Geometry.Center.X + _circle.Geometry.Radius >= displaySize.Width)
         {
-            _circle.Center = new(displaySize.Width - _circle.Radius, _circle.Center.Y);
+            _circle.Geometry.Center = new(displaySize.Width - _circle.Geometry.Radius, _circle.Geometry.Center.Y);
             _velocity = _velocity.ReflectTo(Vector2D.Left) * bounceDecay;
         }
 
-        if (_circle.Center.Y - _circle.Radius <= 0)
+        if (_circle.Geometry.Center.Y - _circle.Geometry.Radius <= 0)
         {
-            _circle.Center = new(_circle.Center.X, _circle.Radius);
+            _circle.Geometry.Center = new(_circle.Geometry.Center.X, _circle.Geometry.Radius);
             _velocity = _velocity.ReflectTo(Vector2D.Up) * bounceDecay;
         }
 
-        else if (_circle.Center.Y + _circle.Radius >= displaySize.Height)
+        else if (_circle.Geometry.Center.Y + _circle.Geometry.Radius >= displaySize.Height)
         {
-            _circle.Center = new(_circle.Center.X, displaySize.Height - _circle.Radius);
+            _circle.Geometry.Center = new(_circle.Geometry.Center.X, displaySize.Height - _circle.Geometry.Radius);
             _velocity = _velocity.ReflectTo(Vector2D.Down) * bounceDecay;
         }
     }

@@ -173,11 +173,11 @@ public class PongShapeGame() : Game(title: "Pong Shape Game")
 
     private readonly Color _backGroundColor = Color.Black;
 
-    private Circle _ball;
+    private Circle _ball = null!;
 
     private Vector2D _ballDirection;
-    private Rectangle _playerPaddle1;
-    private Rectangle _playerPaddle2;
+    private Rectangle _playerPaddle1 = null!;
+    private Rectangle _playerPaddle2 = null!;
 
     protected override void Initialize()
     {
@@ -203,7 +203,7 @@ public class PongShapeGame() : Game(title: "Pong Shape Game")
             Environment.Exit(0);
         }
 
-        _ball.Center += _ballDirection * BallSpeed * deltaTime;
+        _ball.Geometry.Center += _ballDirection * BallSpeed * deltaTime;
         ResolvePaddleMovement(deltaTime);
 
         ResolveBallBounds();
@@ -224,16 +224,16 @@ public class PongShapeGame() : Game(title: "Pong Shape Game")
     private void ResolvePaddleMovement(float deltaTime)
     {
         if (InputHandler.IsKeyDown(Key.W))
-            _playerPaddle1.TopLeft += Vector2D.Up * PaddleSpeed * deltaTime;
+            _playerPaddle1.Geometry.TopLeft += Vector2D.Up * PaddleSpeed * deltaTime;
 
         if (InputHandler.IsKeyDown(Key.S))
-            _playerPaddle1.TopLeft += Vector2D.Down * PaddleSpeed * deltaTime;
+            _playerPaddle1.Geometry.TopLeft += Vector2D.Down * PaddleSpeed * deltaTime;
 
         if (InputHandler.IsKeyDown(Key.Up))
-            _playerPaddle2.TopLeft += Vector2D.Up * PaddleSpeed * deltaTime;
+            _playerPaddle2.Geometry.TopLeft += Vector2D.Up * PaddleSpeed * deltaTime;
 
         if (InputHandler.IsKeyDown(Key.Down))
-            _playerPaddle2.TopLeft += Vector2D.Down * PaddleSpeed * deltaTime;
+            _playerPaddle2.Geometry.TopLeft += Vector2D.Down * PaddleSpeed * deltaTime;
     }
 
     private void ResolveBallBounds()
@@ -243,35 +243,43 @@ public class PongShapeGame() : Game(title: "Pong Shape Game")
         if (boundingBox.Min.X < 0 || boundingBox.Max.X > Display.Size.Width)
         {
             Console.WriteLine(boundingBox.Min.X < 0 ? "Player 2 point!" : "Player 1 point!");
-            _ball.Center = new(Display.Size.Width / 2F, Display.Size.Height / 2F);
+            _ball.Geometry.Center = new(Display.Size.Width / 2F, Display.Size.Height / 2F);
         }
 
         if (boundingBox.Min.Y < 0)
         {
-            _ball.TopLeft = new(boundingBox.Min.X, 0);
+            _ball.Geometry.TopLeft = new(boundingBox.Min.X, 0);
             _ballDirection.Reflect(Vector2D.Down);
         }
 
         else if (boundingBox.Max.Y > Display.Size.Height)
         {
-            _ball.TopLeft = new(boundingBox.Min.X, Display.Size.Height - _ball.Radius * 2F);
+            _ball.Geometry.TopLeft = new(boundingBox.Min.X, Display.Size.Height - _ball.Geometry.Radius * 2F);
             _ballDirection.Reflect(Vector2D.Up);
         }
     }
 
     private void ResolvePaddleBounds()
     {
-        if (_playerPaddle1.TopLeft.Y < 0)
-            _playerPaddle1.TopLeft = new(_playerPaddle1.TopLeft.X, 0);
+        if (_playerPaddle1.Geometry.TopLeft.Y < 0)
+            _playerPaddle1.Geometry.TopLeft = new(_playerPaddle1.Geometry.TopLeft.X, 0);
 
-        else if (_playerPaddle1.TopLeft.Y + _playerPaddle1.Size.Height > Display.Size.Height)
-            _playerPaddle1.TopLeft = new(_playerPaddle1.TopLeft.X, Display.Size.Height - _playerPaddle1.Size.Height);
+        else if (_playerPaddle1.Geometry.TopLeft.Y + _playerPaddle1.Geometry.Size.Height > Display.Size.Height)
+        {
+            _playerPaddle1.Geometry.TopLeft = new(
+                _playerPaddle1.Geometry.TopLeft.X, Display.Size.Height - _playerPaddle1.Geometry.Size.Height
+            );
+        }
 
-        if (_playerPaddle2.TopLeft.Y < 0)
-            _playerPaddle2.TopLeft = new(_playerPaddle2.TopLeft.X, 0);
+        if (_playerPaddle2.Geometry.TopLeft.Y < 0)
+            _playerPaddle2.Geometry.TopLeft = new(_playerPaddle2.Geometry.TopLeft.X, 0);
 
-        else if (_playerPaddle2.TopLeft.Y + _playerPaddle2.Size.Height > Display.Size.Height)
-            _playerPaddle2.TopLeft = new(_playerPaddle2.TopLeft.X, Display.Size.Height - _playerPaddle2.Size.Height);
+        else if (_playerPaddle2.Geometry.TopLeft.Y + _playerPaddle2.Geometry.Size.Height > Display.Size.Height)
+        {
+            _playerPaddle2.Geometry.TopLeft = new(
+                _playerPaddle2.Geometry.TopLeft.X, Display.Size.Height - _playerPaddle2.Geometry.Size.Height
+            );
+        }
     }
 
     private void ResolveCollisions()
@@ -283,14 +291,14 @@ public class PongShapeGame() : Game(title: "Pong Shape Game")
         if (ballBox.Min.X <= paddle1Box.Max.X)
             if (ballBox.Min.Y >= paddle1Box.Min.Y && ballBox.Max.Y <= paddle1Box.Max.Y)
             {
-                _ball.TopLeft = new(paddle1Box.Max.X + 5, ballBox.Min.Y);
+                _ball.Geometry.TopLeft = new(paddle1Box.Max.X + 5, ballBox.Min.Y);
                 _ballDirection.Reflect(Vector2D.Right);
             }
 
         if (ballBox.Max.X >= paddle2Box.Min.X)
             if (ballBox.Min.Y >= paddle2Box.Min.Y && ballBox.Max.Y <= paddle2Box.Max.Y)
             {
-                _ball.TopLeft = new(paddle2Box.Min.X - _ball.Radius * 2F, ballBox.Min.Y);
+                _ball.Geometry.TopLeft = new(paddle2Box.Min.X - _ball.Geometry.Radius * 2F, ballBox.Min.Y);
                 _ballDirection.Reflect(Vector2D.Left);
             }
     }

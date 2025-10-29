@@ -22,12 +22,12 @@ public interface IShape : IRenderable
 ///     Default interface for a shape.
 /// </summary>
 /// <typeparam name="T">Internal geometry type used by the shape.</typeparam>
-public interface IShape<T> : IGeometry, IShape where T : IGeometry
+public interface IShape<out T> : IShape where T : IGeometry
 {
     /// <summary>
     ///     Internal geometry of the shape.
     /// </summary>
-    public T Geometry { get; set; }
+    T Geometry { get; }
 
     /// <summary>
     ///     Check whether the shape is visible within the bounds of the display.
@@ -44,7 +44,7 @@ public interface IShape<T> : IGeometry, IShape where T : IGeometry
 /// <param name="color">Color of the circle.</param>
 /// <param name="segments">Number of segments in the circle.</param>
 /// <param name="layer">Layer to render the circle.</param>
-public struct Circle(in CircleGeometry geometry, in Color color, in uint segments = 32, in byte layer = 1)
+public sealed class Circle(in CircleGeometry geometry, in Color color, in uint segments = 32, in byte layer = 1)
     : IShape<CircleGeometry>
 {
     /// <summary>
@@ -56,44 +56,6 @@ public struct Circle(in CircleGeometry geometry, in Color color, in uint segment
     ///     Maximum number of segments used to render the circle.
     /// </summary>
     public const uint MaxSegments = 64;
-
-    public CircleGeometry Geometry { get; set; } = geometry;
-
-    public Color Color { get; set; } = color;
-
-    public byte Layer { get; set; } = layer;
-
-    public float Radius
-    {
-        get => Geometry.Radius;
-        set => Geometry = Geometry with { Radius = value };
-    }
-
-    public Vector2D TopLeft
-    {
-        get => Geometry.TopLeft;
-        set => Geometry = Geometry with { TopLeft = value };
-    }
-
-    public Vector2D Center
-    {
-        get => Geometry.Center;
-        set => Geometry = Geometry with { Center = value };
-    }
-
-    public Size2D Size
-    {
-        get => Geometry.Size;
-        set => Geometry = Geometry with { Size = value };
-    }
-
-    public float Rotation
-    {
-        get => 0;
-        set { }
-    }
-
-    public AABB BoundingBox => Geometry.BoundingBox;
 
     /// <summary>
     ///     Number of segments in the circle.
@@ -113,6 +75,14 @@ public struct Circle(in CircleGeometry geometry, in Color color, in uint segment
     {
     }
 
+    #region IShape<CircleGeometry> Members
+
+    public CircleGeometry Geometry { get; } = geometry;
+
+    public Color Color { get; set; } = color;
+
+    public byte Layer { get; set; } = layer;
+
     public void Enqueue()
     {
         if (!Display.Instance.Renderer.TryEnqueue(this))
@@ -123,6 +93,8 @@ public struct Circle(in CircleGeometry geometry, in Color color, in uint segment
     public bool IsVisible(Size2D display) =>
         Geometry.Center.X + Geometry.Radius >= 0 && Geometry.Center.X - Geometry.Radius <= display.Width &&
         Geometry.Center.Y + Geometry.Radius >= 0 && Geometry.Center.Y - Geometry.Radius <= display.Height;
+
+    #endregion
 }
 
 /// <summary>
@@ -131,40 +103,8 @@ public struct Circle(in CircleGeometry geometry, in Color color, in uint segment
 /// <param name="geometry">Rectangular geometry for the shape.</param>
 /// <param name="color">Color of the rectangle.</param>
 /// <param name="layer">Layer to render the rectangle.</param>
-public struct Rectangle(in RectangleGeometry geometry, in Color color, byte layer = 1) : IShape<RectangleGeometry>
+public sealed class Rectangle(in RectangleGeometry geometry, in Color color, byte layer = 1) : IShape<RectangleGeometry>
 {
-    public RectangleGeometry Geometry { get; set; } = geometry;
-
-    public Color Color { get; set; } = color;
-
-    public byte Layer { get; set; } = layer;
-
-    public Vector2D TopLeft
-    {
-        get => Geometry.TopLeft;
-        set => Geometry = Geometry with { TopLeft = value };
-    }
-
-    public Vector2D Center
-    {
-        get => Geometry.Center;
-        set => Geometry = Geometry with { Center = value };
-    }
-
-    public Size2D Size
-    {
-        get => Geometry.Size;
-        set => Geometry = Geometry with { Size = value };
-    }
-
-    public float Rotation
-    {
-        get => Geometry.Rotation;
-        set => Geometry = Geometry with { Rotation = value };
-    }
-
-    public AABB BoundingBox => Geometry.BoundingBox;
-
     /// <summary>
     ///     Create a new rectangle.
     /// </summary>
@@ -190,6 +130,14 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, byte laye
     {
     }
 
+    #region IShape<RectangleGeometry> Members
+
+    public RectangleGeometry Geometry { get; } = geometry;
+
+    public Color Color { get; set; } = color;
+
+    public byte Layer { get; set; } = layer;
+
     public void Enqueue()
     {
         if (!Display.Instance.Renderer.TryEnqueue(this))
@@ -203,6 +151,8 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, byte laye
         return boundingBox.Max.X >= 0 && boundingBox.Min.X <= display.Width &&
                boundingBox.Max.Y >= 0 && boundingBox.Min.Y <= display.Height;
     }
+
+    #endregion
 }
 
 /// <summary>
@@ -211,40 +161,8 @@ public struct Rectangle(in RectangleGeometry geometry, in Color color, byte laye
 /// <param name="geometry">Triangular geometry for the shape.</param>
 /// <param name="color">Color of the triangle.</param>
 /// <param name="layer">Layer to render the triangle.</param>
-public struct Triangle(in TriangleGeometry geometry, in Color color, byte layer = 1) : IShape<TriangleGeometry>
+public sealed class Triangle(in TriangleGeometry geometry, in Color color, byte layer = 1) : IShape<TriangleGeometry>
 {
-    public TriangleGeometry Geometry { get; set; } = geometry;
-
-    public Color Color { get; set; } = color;
-
-    public byte Layer { get; set; } = layer;
-
-    public Vector2D TopLeft
-    {
-        get => Geometry.TopLeft;
-        set => Geometry = Geometry with { TopLeft = value };
-    }
-
-    public Vector2D Center
-    {
-        get => Geometry.Center;
-        set => Geometry = Geometry with { Center = value };
-    }
-
-    public Size2D Size
-    {
-        get => Geometry.Size;
-        set => Geometry = Geometry with { Size = value };
-    }
-
-    public float Rotation
-    {
-        get => Geometry.Rotation;
-        set => Geometry = Geometry with { Rotation = value };
-    }
-
-    public AABB BoundingBox => Geometry.BoundingBox;
-
     /// <summary>
     ///     Create a new triangle.
     /// </summary>
@@ -273,6 +191,14 @@ public struct Triangle(in TriangleGeometry geometry, in Color color, byte layer 
     {
     }
 
+    #region IShape<TriangleGeometry> Members
+
+    public TriangleGeometry Geometry { get; } = geometry;
+
+    public Color Color { get; set; } = color;
+
+    public byte Layer { get; set; } = layer;
+
     public void Enqueue()
     {
         if (!Display.Instance.Renderer.TryEnqueue(this))
@@ -286,4 +212,6 @@ public struct Triangle(in TriangleGeometry geometry, in Color color, byte layer 
         return boundingBox.Max.X >= 0 && boundingBox.Min.X <= display.Width &&
                boundingBox.Max.Y >= 0 && boundingBox.Min.Y <= display.Height;
     }
+
+    #endregion
 }
