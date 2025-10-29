@@ -293,8 +293,7 @@ public struct Triangle(in TriangleGeometry geometry, in Color color, byte layer 
     public bool IsVisible(Size2D display)
     {
         AABB boundingBox = Geometry.BoundingBox;
-
-        return boundingBox.Min.X >= 0 && boundingBox.Max.X <= display.Width &&
-               boundingBox.Min.Y >= 0 && boundingBox.Max.Y <= display.Height;
+        return boundingBox.Max.X >= 0 && boundingBox.Min.X <= display.Width &&
+               boundingBox.Max.Y >= 0 && boundingBox.Min.Y <= display.Height;
     }
 }
