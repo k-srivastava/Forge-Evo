@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace ForgeEvo.Core.Math;
@@ -419,7 +420,7 @@ public struct Vector2D : IEquatable<Vector2D>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(Vector2D other) => _vector.X.Equals(other._vector.X) && _vector.Y.Equals(other._vector.Y);
 
-    public override bool Equals(object? obj) => obj is Vector2D other && Equals(other);
+    public override bool Equals([NotNullWhen(true)] object? obj) => obj is Vector2D other && Equals(other);
 
     public override string ToString() => $"Vector2D(X: {_vector.X}, Y: {_vector.Y})";
 

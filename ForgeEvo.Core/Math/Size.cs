@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace ForgeEvo.Core.Math;
 
@@ -141,7 +142,7 @@ public readonly struct Size2D(in float width, in float height) : IEquatable<Size
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(Size2D other) => Width.Equals(other.Width) && Height.Equals(other.Height);
 
-    public override bool Equals(object? obj) => obj is Size2D other && Equals(other);
+    public override bool Equals([NotNullWhen(true)] object? obj) => obj is Size2D other && Equals(other);
 
     public override string ToString() => $"Size2D(Width: {Width}, Height: {Height})";
 

@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
@@ -209,7 +210,7 @@ public readonly struct Color : IEquatable<Color>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(Color other) => _argb == other._argb;
 
-    public override bool Equals(object? obj) => obj is Color other && Equals(other);
+    public override bool Equals([NotNullWhen(true)] object? obj) => obj is Color other && Equals(other);
 
     public override string ToString() => $"Color(Red: {Red}, Green: {Green}, Blue: {Blue}, Alpha: {Alpha})";
 
