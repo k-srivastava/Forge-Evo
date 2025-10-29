@@ -204,7 +204,7 @@ public struct Vector2D : IEquatable<Vector2D>
     // ReSharper restore CompareOfFloatsByEqualityOperator
 
     /// <summary>
-    ///     Check whether the two vectors are not equal. They are not equal if they have dissimilar X or Y components.
+    ///     Check whether two vectors are not equal. They are not equal if they have dissimilar X or Y components.
     /// </summary>
     /// <param name="a">First vector.</param>
     /// <param name="b">Second vector.</param>

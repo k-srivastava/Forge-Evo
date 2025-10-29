@@ -127,7 +127,7 @@ public readonly struct Size2D(in float width, in float height) : IEquatable<Size
     // ReSharper restore CompareOfFloatsByEqualityOperator
 
     /// <summary>
-    ///     Check whether the two sizes are not equal. They are not equal if they have dissimilar width or height components.
+    ///     Check whether two sizes are not equal. They are not equal if they have dissimilar width or height components.
     /// </summary>
     /// <param name="a">First size.</param>
     /// <param name="b">Second size.</param>
